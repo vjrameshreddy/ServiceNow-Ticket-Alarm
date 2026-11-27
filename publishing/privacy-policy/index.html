@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="policy-status" content="draft">
+  <meta name="description" content="Privacy policy for the ServiceNow Ticket Alarm browser extension.">
+  <title>Privacy Policy - ServiceNow Ticket Alarm</title>
+  <style>
+    :root { color-scheme: light; font: 16px/1.65 system-ui, -apple-system, "Segoe UI", sans-serif; color: #17212b; background: #f4f7fa; }
+    body { margin: 0; }
+    main { max-width: 850px; margin: 40px auto; padding: 36px; background: #fff; border: 1px solid #d6e0e8; border-radius: 12px; }
+    h1, h2 { line-height: 1.25; color: #0f3d5e; }
+    h1 { margin-top: 0; }
+    .draft { padding: 12px 16px; background: #fff4ce; border-left: 4px solid #c58b00; }
+    .meta { color: #53616d; }
+    @media (max-width: 640px) { main { margin: 0; padding: 22px; border-radius: 0; } }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Privacy Policy for ServiceNow Ticket Alarm</h1>
+  <p class="meta"><strong>Effective date:</strong> November 27, 2026<br><strong>Extension version covered:</strong> 1.8.4</p>
+  <p class="draft"><strong>Draft - not ready for public publication.</strong> The designated public support email has not yet been provided. Replace the contact placeholder and review this policy before enabling public hosting or submitting the extension to a marketplace.</p>
+
+  <h2>Who this policy covers</h2>
+  <p>This policy describes the ServiceNow Ticket Alarm browser extension (the "Extension"), maintained by an individual developer. It applies to the Extension's handling of information on supported Chromium browsers and Mozilla Firefox. The ServiceNow instance is selected and authorized by the user; no instance address is built into the Extension.</p>
+
+  <h2>Information the Extension accesses</h2>
+  <p>When configured, the Extension accesses the HTTPS ServiceNow origin that the user enters and explicitly approves in the browser permission prompt. It uses the user's existing signed-in ServiceNow browser session to request incident records. The request is limited to the configured incident state and up to 200 records per check. The fields requested are the incident number, short description, Description, priority, company (with a configured-instance custom-name fallback), and assignment group.</p>
+  <p>The Extension uses these values to compare incidents against the user's company and assignment-group filters, display alarm details, and maintain a local alert history. Ticket Descriptions may contain personal, confidential, or otherwise sensitive information entered into ServiceNow. Users should only monitor instances and records they are authorized to access.</p>
+
+  <h2>Information stored on the device</h2>
+  <ul>
+    <li><strong>Persistent local extension storage:</strong> the configured ServiceNow origin, company filters, assignment-group filters, incident-state value, page-refresh interval, and triggered-ticket history.</li>
+    <li><strong>Triggered-ticket history:</strong> up to 500 newest alarm records, including incident number, short description, Description (up to 4,000 characters per record), priority, company, assignment group, state value, and alert time. Older entries are discarded when the limit is exceeded. The Extension indicates when a Description was truncated.</li>
+    <li><strong>Temporary session storage:</strong> active alarm state, acknowledged incident numbers, and monitoring status. This session state is cleared when the browser session ends.</li>
+    <li><strong>Temporary processing:</strong> incident results are held in memory while each check is matched. The Extension does not save the full fetched result set as a separate archive.</li>
+  </ul>
+  <p>Local extension storage is managed by the browser profile. The Extension does not add its own encryption layer. Anyone with access to the user's browser profile or device may be able to access profile data. Users can clear the alert history using the Extension's Clear history control, remove the Extension, or manage browser-profile data through the browser.</p>
+
+  <h2>How information is shared</h2>
+  <p>The Extension sends incident-query requests only to the HTTPS ServiceNow origin configured by the user, using that user's existing browser session. Ticket information and settings are not sent to the Extension developer, an analytics or advertising service, a webhook, or an email service by the Extension. The Extension contains no advertising, analytics, remote-code loader, or email integration.</p>
+  <p>The ServiceNow organization, browser vendor, device-management software, and any services configured by the user may process information under their own terms and policies. The Extension cannot control those independent practices.</p>
+  <p>If this policy page is hosted on GitHub Pages, GitHub logs and stores visitor IP addresses for security purposes under its own <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">privacy statement</a>. This is website-hosting data and is separate from ServiceNow ticket information; the Extension does not send ticket data to the policy host.</p>
+
+  <h2>Retention and user choices</h2>
+  <p>Configuration persists in the local browser profile until the user changes it or removes the Extension or its browser data. Alert history remains until the user clears it or it is displaced by newer entries after the 500-record limit. Temporary alarm and acknowledgement state is session-scoped. The user can change filters, disable automatic page refresh by setting it to zero, and clear alert history in the Extension popup.</p>
+
+  <h2>Security</h2>
+  <p>The Extension requests permission for a selected HTTPS origin only after the user configures it and approves the browser prompt. It validates the origin and uses the existing ServiceNow login; it does not request or store a ServiceNow password. Extension storage is restricted to trusted extension contexts. No method of local storage or internet transmission can be guaranteed completely secure, so users should follow their organization's ServiceNow and device-security policies.</p>
+
+  <h2>Children</h2>
+  <p>The Extension is a work utility and is not designed or directed to children.</p>
+
+  <h2>Changes to this policy</h2>
+  <p>This policy may be updated when Extension behavior, data handling, or applicable requirements change. The effective date and covered Extension version will be revised when a new policy is published.</p>
+
+  <h2>Contact</h2>
+  <p>For privacy questions, data-handling questions, or support, contact the developer at <strong>[PUBLIC SUPPORT EMAIL - TO BE CONFIRMED]</strong>. This placeholder must be replaced with the designated public support address before this policy is published or store submissions begin.</p>
+</main>
+</body>
+</html>

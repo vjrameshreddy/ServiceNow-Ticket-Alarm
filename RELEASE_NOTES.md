@@ -10,6 +10,21 @@ This project uses **Semantic Versioning**:
 
 Both source browser manifest versions and the `package.json` version must always match.
 
+## 1.8.4 publishing-preparation update — 2026-11-27
+
+### Marketplace preparation
+
+- Prepared `publishing/privacy-policy/index.html` describing ServiceNow access, ticket fields, local/session storage, retention, sharing, and user controls.
+- The policy remains an unpublished draft until the public support email is confirmed. GitHub Pages deployment and live URL verification are also pending because this environment is not authenticated to GitHub. On GitHub Free, Pages requires a public repository; use a separate policy-only repository to avoid making extension source public.
+- The draft discloses that if GitHub Pages is selected, GitHub may process visitor IP addresses for site security under its own privacy statement; this is distinct from extension ticket data.
+- Target distribution is publicly searchable free Edge Add-ons and Firefox Add-ons listings. Chrome Web Store remains out of scope. No store submission was made.
+
+### Data, version, and security status
+
+- No extension source, permissions, package, or storage schema changed; app version remains 1.8.4 and no database migration was made.
+- Refreshed the publishing-guide DOCX/PDF and generic marketplace screenshots; reviewed rendered pages and screenshots for layout and private-data leakage.
+- The public document is marked draft to prevent publication with an unresolved contact placeholder.
+
 ## 1.8.4 — 2026-11-27
 
 PATCH release: fixes monitoring and page refresh stopping while the user works in a different browser tab.

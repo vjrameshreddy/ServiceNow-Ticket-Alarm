@@ -14,6 +14,7 @@ const popupHtml = read('src/extension/common/popup.html');
 const readme = read('README.md');
 const releaseNotes = read('RELEASE_NOTES.md');
 const plan = read('plan.md');
+const privacyPolicy = read('publishing/privacy-policy/index.html');
 
 for (const manifest of [chromiumManifest, firefoxManifest]) {
   assert.match(manifest.version, /^\d+\.\d+\.\d+$/, 'Manifest version must use SemVer.');
@@ -37,7 +38,7 @@ for (const file of [
   'src/extension/common/popup.js', 'src/extension/common/offscreen.html', 'src/extension/common/offscreen.js',
   'src/extension/manifests/chromium.json', 'src/extension/manifests/firefox.json',
   'scripts/build.mjs', 'scripts/package.ps1', 'scripts/create_publishing_guide.py', 'README.md', 'RELEASE_NOTES.md', 'plan.md',
-  'publishing/PUBLISHING_ASSETS.md', 'publishing/ServiceNow-Ticket-Alarm-Store-Submission-Package.docx',
+  'publishing/PUBLISHING_ASSETS.md', 'publishing/privacy-policy/index.html', 'publishing/ServiceNow-Ticket-Alarm-Store-Submission-Package.docx',
   'publishing/ServiceNow-Ticket-Alarm-Store-Submission-Package.pdf',
   'publishing/assets/01-configure-instance.png', 'publishing/assets/02-monitoring-status.png', 'publishing/assets/03-alert-history.png'
 ]) {
@@ -64,6 +65,11 @@ assert.match(readme, /## Browser support and packages/, 'README must document br
 assert.match(readme, /## Security and data handling/, 'README must document security and data handling.');
 assert.match(releaseNotes, /## Security & Vulnerability Assessment — Summary/, 'Release notes must contain the security assessment summary.');
 assert.match(plan, /## Data storage and migrations/, 'The project plan must document storage and migrations.');
+assert.match(privacyPolicy, /name="policy-status" content="draft"/, 'The privacy policy must remain clearly marked draft until contact and hosting are finalized.');
+assert.match(privacyPolicy, /4,000 characters/, 'The privacy policy must disclose Description limits.');
+assert.match(privacyPolicy, /not sent to the Extension developer/, 'The privacy policy must accurately disclose sharing.');
+assert.match(privacyPolicy, /PUBLIC SUPPORT EMAIL - TO BE CONFIRMED/, 'The unresolved support contact must remain explicit until confirmed.');
+assert.match(privacyPolicy, /logs and stores visitor IP addresses/, 'The policy must disclose hosting-provider visitor data if GitHub Pages is used.');
 assert.match(readme, /## Publishing assets/, 'README must document publishing assets.');
 assert.match(read('publishing/PUBLISHING_ASSETS.md'), /Mandatory update rule/, 'Marketplace assets must have a mandatory update policy.');
 

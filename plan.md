@@ -29,6 +29,13 @@ Monitor a configured ServiceNow instance from Chrome and draw the operator's att
 5. Acknowledgement stops sound and suppresses those incident numbers until they leave the monitored state.
 6. If a configurable page-refresh interval is set, a second browser alarm reloads one open ServiceNow tab; completion triggers a poll.
 
+## Marketplace privacy-policy readiness
+
+- Canonical policy draft: `publishing/privacy-policy/index.html`. It is written against the current implementation: user-approved HTTPS instance access, requested incident fields, local config/history, session state, bounded history retention, no developer-side or third-party transmission, and user deletion controls.
+- The policy is intentionally marked **draft** and is not to be deployed or submitted until the designated support email is supplied and reviewed.
+- GitHub Pages is available at no cost on GitHub Free when the hosting repository is public. Use a separate public repository containing only the policy page so the extension source is not exposed. The current task environment has no GitHub CLI authentication, so public deployment and verification of a URL remain pending. If hosted there, disclose that GitHub may process visitor IP addresses for site security under its own privacy statement. Do not claim a live URL until it has been fetched and verified.
+- Marketplace submissions remain blocked until support contact and verified policy URL are final. Edge and Firefox are the selected free public-search targets; Chrome Web Store is excluded due to the user's no-payment constraint.
+
 ## Data storage and migrations
 
 There is **no database** and no database migration framework. The application uses Chrome-managed key/value storage only.

@@ -57,7 +57,7 @@ def save(img, filename):
     img.save(ASSETS / filename, quality=95)
 
 def make_setup():
-    img, draw, x, y, w = popup_base('Ticket alarm', 'Click Edit URL and configure your ServiceNow instance to start monitoring.', '#f2f4f6')
+    img, draw, x, y, w = popup_base('Ticket alarm', 'Click Edit URL to configure ServiceNow monitoring.', '#f2f4f6')
     field(draw, x+28, y+156, w-56, 'ServiceNow base URL (HTTPS only)', 'https://your-instance.service-now.com', 'Edit URL', False)
     text(draw, (x+28, y+240), 'Click Edit URL before entering or changing an instance.', 12, MUTED)
     field(draw, x+28, y+278, w-56, 'Companies to watch', 'Example Company', 'Add')
@@ -66,31 +66,31 @@ def make_setup():
     rounded(draw, (x+28, y+476, x+w-28, y+516), 6, '#edf6fc', BORDER)
     text(draw, (x+42, y+496), 'Application Visibility Segmentation', 13, TEXT)
     text(draw, (x+w-44, y+496), '×', 19, RED, True, 'mm')
-    text(draw, (88, 690), 'Configure your instance first. The extension requests access only after Apply URL.', 19, NAVY, True)
+    text(draw, (640, 775), 'Configure your instance first. Access is requested only after Apply URL.', 16, NAVY, True, 'mm')
     save(img, '01-configure-instance.png')
 
 def make_monitoring():
-    img, draw, x, y, w = popup_base('Ticket alarm', 'Monitoring OK. Last check 10:31:45 AM - 3 in state 1, 1 for your companies/groups.', '#defbe6')
+    img, draw, x, y, w = popup_base('Ticket alarm', 'Monitoring OK. 3 in state 1; 1 matches filters.', '#defbe6')
     field(draw, x+28, y+156, w-56, 'ServiceNow base URL (HTTPS only)', 'https://your-instance.service-now.com', 'Edit URL', False)
     field(draw, x+28, y+248, w-56, 'Refresh the ServiceNow tab every N minutes', '30', 'Save')
     text(draw, (x+28, y+326), 'Next ServiceNow page refresh in 29:42.', 13, GREEN, True)
     text(draw, (x+28, y+370), 'Best practice: use a dedicated monitoring tab and a 30 minute refresh.', 12, MUTED)
-    text(draw, (88, 690), 'Monitoring view with a configured instance, current queue status, and refresh countdown.', 19, NAVY, True)
+    text(draw, (640, 775), 'Monitoring view with current status and refresh countdown.', 16, NAVY, True, 'mm')
     save(img, '02-monitoring-status.png')
 
 def make_alert():
-    img, draw, x, y, w = popup_base('Ticket alarm', 'Monitoring OK. Last check 10:32:12 AM - 1 in state 1, 1 for your companies/groups.', '#defbe6')
-    rounded(draw, (x+28, y+154, x+w-28, y+254), 8, RED)
+    img, draw, x, y, w = popup_base('Ticket alarm', 'Monitoring OK. 1 ticket matches your filters.', '#defbe6')
+    rounded(draw, (x+28, y+154, x+w-28, y+268), 8, RED)
     text(draw, (x+44, y+180), 'Matching ticket: INC0001234', 17, 'white', True)
-    text(draw, (x+44, y+207), 'Example service interruption', 14, 'white')
-    rounded(draw, (x+44, y+220, x+w-44, y+246), 5, 'white')
-    text(draw, (x+w/2, y+233), 'ACKNOWLEDGE', 12, RED, True, 'mm')
-    text(draw, (x+28, y+282), 'Triggered-ticket history (stored on this computer)', 14, MUTED)
-    rounded(draw, (x+28, y+308, x+w-28, y+410), 7, '#f4f7fa', BORDER)
-    text(draw, (x+42, y+334), 'INC0001234 - Example service interruption', 14, TEXT, True)
-    text(draw, (x+42, y+360), 'Triggered: 10:32 AM | State: 1 | Company: Example Company', 11, MUTED)
-    text(draw, (x+42, y+386), 'Example ticket description retained in local alarm history.', 12, TEXT)
-    text(draw, (88, 690), 'Alert and local-history view. Example values only; no customer data is shown.', 19, NAVY, True)
+    text(draw, (x+44, y+208), 'Example service interruption', 14, 'white')
+    rounded(draw, (x+44, y+232, x+w-44, y+258), 5, 'white')
+    text(draw, (x+w/2, y+245), 'ACKNOWLEDGE', 12, RED, True, 'mm')
+    text(draw, (x+28, y+292), 'Triggered-ticket history (stored on this computer)', 14, MUTED)
+    rounded(draw, (x+28, y+318, x+w-28, y+424), 7, '#f4f7fa', BORDER)
+    text(draw, (x+42, y+344), 'INC0001234 - Example service interruption', 14, TEXT, True)
+    text(draw, (x+42, y+371), 'Triggered: 10:32 AM | State: 1 | Company: Example Company', 11, MUTED)
+    text(draw, (x+42, y+398), 'Example ticket description retained in local alarm history.', 12, TEXT)
+    text(draw, (640, 775), 'Alert and local-history view. Generic example values only.', 16, NAVY, True, 'mm')
     save(img, '03-alert-history.png')
 
 make_setup(); make_monitoring(); make_alert()
@@ -146,6 +146,8 @@ for a,b in [
  ('Visibility','Publicly searchable, subject to each store approval'),
  ('Publisher type','Individual developer'),
  ('Chrome Web Store','Not included because paid registration is excluded'),
+ ('Public support email','Pending developer confirmation'),
+ ('Privacy policy','Draft prepared; public URL pending support contact and hosting'),
  ('Primary function','Monitors configured ServiceNow incidents and raises a persistent alarm until acknowledged'),
  ('ServiceNow URL','User-configured HTTPS instance; no URL is bundled in the package'),
 ]:
@@ -169,7 +171,8 @@ add_bullets([
 
 doc.add_heading('Permissions and privacy disclosure', level=1)
 doc.add_paragraph('The extension requests access to a ServiceNow HTTPS origin only after the user configures and approves that origin. It uses the user\'s existing signed-in ServiceNow browser session and does not store ServiceNow passwords. It stores configuration and triggered-ticket history locally in the browser profile. Stored history can include ticket number, short description, a bounded Description, priority, company, assignment group, incident state, and trigger time. No analytics, advertising, remote code, email, or webhook integration is included in this version.')
-doc.add_paragraph('Before public submission, publish the approved privacy policy at a public URL and enter that URL in the appropriate store listing field.')
+doc.add_paragraph('The canonical privacy-policy draft is publishing/privacy-policy/index.html. It explains the user-approved ServiceNow origin, the incident fields requested, local and session storage, bounded retention, sharing practices, and user controls. The designated public support email is still pending, so the policy is marked draft and must not be published or submitted until that email is confirmed and the page is reviewed.')
+doc.add_paragraph('After contact details are finalized, deploy the page to an authorized public static host, verify the live URL, then enter that URL in both store listings. Current host authentication is unavailable, so no public URL is claimed.')
 
 # Screenshots
 doc.add_heading('Store screenshots', level=1)
@@ -185,7 +188,8 @@ add_bullets([
     'Use the product name, short description, and full description from this document.',
     'Upload the three screenshot PNG files from the publishing assets folder.',
     'Set visibility to publicly searchable where permitted by the free publishing path.',
-    'Add the final public privacy-policy URL before submitting for review.',
+    'Confirm the designated public support email, replace the draft placeholder, and review the privacy policy.',
+    'Publish the approved policy to a public static host and verify its URL before submitting for review.',
     'Review store-generated permission disclosures and confirm they match this document.',
     'Use a generic screenshot set only; do not upload screenshots containing a private ServiceNow URL, ticket description, company, or personal data.',
 ])
