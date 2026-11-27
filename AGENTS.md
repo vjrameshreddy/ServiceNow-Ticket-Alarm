@@ -3,27 +3,34 @@
 This file provides guidance to agents when working with code in this repository.
 
 ## Commands
-- Plain JS (no bundler, no deps, no TypeScript). `npm run verify` = lint + build + test; use it before finishing.
-- `npm run lint` is only `node --check` (syntax) on the 4 files in `src/extension/common/` — there is no ESLint/Prettier.
-- `npm test` runs a single script, `tests/project-check.mjs` (no framework, so no single-test flag). It is a "contract" test of string/regex asserts against source, docs and `dist/`. **It reads `dist/*/manifest.json`, so run `npm run build` first.** To iterate on one check, edit/run that file directly: `node tests/project-check.mjs`.
-- `npm run package` needs PowerShell (`scripts/package.ps1`) and writes to `release/`; do not reintroduce `Compress-Archive` (it rejects `.xpi`; the test forbids it).
+- Plain JS: no bundler, no dependencies, no TypeScript, no ESLint/Prettier. `npm run verify` = lint + build + test; run it before finishing.
+- `npm run lint` is only `node --check` on the 4 files in `src/extension/common/`.
+- `npm test` runs one script, `tests/project-check.mjs` (no framework, so no single-test flag). Run just it with `node tests/project-check.mjs`. **It reads `dist/*/manifest.json`, so run `npm run build` first.** It uses top-level `await`, so it must stay an ES module.
+- `npm run package` needs PowerShell (`scripts/package.ps1`) and writes to `release/`. Never use `Compress-Archive` there (it rejects `.xpi`; the test forbids the string, even in comments).
+- `npm run generate-publishing-guide` needs Python + python-docx; it regenerates the DOCX and screenshots in `publishing/`. The PDF is re-exported manually.
+- PowerShell 5.1 gotcha: `Get-Content`/`Set-Content` without `-Encoding UTF8` corrupt the non-ASCII text (em dashes) in the docs. Use `[IO.File]::ReadAllText/WriteAllText` with UTF-8 no BOM.
 
 ## Source layout / build
-- Edit only `src/extension/common/` (shared by both browsers) and `src/extension/manifests/{chromium,firefox}.json`. `dist/` and `release/` are generated and committed — never hand-edit `dist/`; rebuild.
-- `scripts/build.mjs` copies `common/` into `dist/chromium` and `dist/firefox` and fails if either manifest `version` differs from `package.json`. Bump the version in **both manifests and `package.json` together**; the test also fails unless `README.md` and `plan.md` show the same "Current version", README package file names use it, and `RELEASE_NOTES.md` has a `## <version> — ` section.
-- Chromium uses an MV3 service worker + offscreen document (`offscreen.html/js`) for looping audio; Firefox uses background scripts `["audio.js","background.js"]` and `createAlarmAudio()` fallback. `background.js` must keep working in both (feature-detect `chrome.offscreen`, don't assume it).
+- Edit only `src/extension/common/` (shared by both browsers) and `src/extension/manifests/{chromium,firefox}.json`. `dist/` and `release/` are generated **and committed**; never hand-edit `dist/`, rebuild it.
+- Chromium: MV3 service worker + offscreen document (`offscreen.html/js`) for looping audio. Firefox: background scripts `["audio.js","background.js"]` with the `fallbackAudio` path. `background.js` must work in both, so feature-detect `chrome.offscreen` (`supportsOffscreenAudio`).
+- The Chromium worker restarts about once a minute (the poll alarm wakes it), so all top-level startup code re-runs constantly. Startup code must be idempotent: `ensureRefreshAlarm()` must not clear/recreate an unchanged alarm, or the refresh is postponed forever.
+
+## Versioning (enforced by the test)
+Bump the version in **both manifests and `package.json` together** (SemVer; `scripts/build.mjs` fails on a mismatch). The test also fails unless `README.md` and `plan.md` show the same "Current version", README package file names use it, and `RELEASE_NOTES.md` has a `## <version> — ` section. A release also needs: `npm run package`, `npm run generate-publishing-guide`, and `RELEASE_NOTES.md` (features, security findings table, "Database updates and migrations", tests), `plan.md` (storage + "Migration history to date") and `README.md` updated. There is no database; storage-key changes count as the "database" and must be documented even when no migration is needed.
 
 ## Contract-test gotchas (`tests/project-check.mjs`)
-Edits that look harmless can break the test. It asserts, via regex on source text, that these remain: `MAX_HISTORY_ITEMS = 500`, `MAX_HISTORY_DESCRIPTION_CHARS = 4000`, the `could not save triggered-ticket history` warning, `setAccessLevel({ accessLevel: 'TRUSTED_CONTEXTS' })`, `supportsOffscreenAudio`, `fallbackAudio`, `REFRESH_ALARM`, `normalizeServiceNowBase`, `chrome.permissions.request` and `chrome.alarms.get(REFRESH_ALARM)` in popup, and specific `popup.html` ids (`serviceNowUrlInput`, `refreshCountdown`). Manifests must have no `host_permissions` (only `optional_host_permissions: ["https://*/*"]`), and no hardcoded ServiceNow URL anywhere in `background.js`. If you intentionally change one of these, update the test in the same change.
+- It asserts, via regex on source text, that these remain, so a harmless-looking edit can fail it: `MAX_HISTORY_ITEMS = 500`, `MAX_HISTORY_DESCRIPTION_CHARS = 4000`, the `could not save triggered-ticket history` warning, `setAccessLevel({ accessLevel: 'TRUSTED_CONTEXTS' })`, `REFRESH_ALARM`, `normalizeServiceNowBase`, `isServiceNowUrl(tab.url, serviceNowBase)`, `iconUrl: 'icons/light/icon128.png'`, `withTimeout(chrome.scripting.executeScript`, `reloadTabAndWait(tab.id)`, popup `chrome.permissions.request` / `chrome.alarms.get(REFRESH_ALARM)`, and popup.html ids `serviceNowUrlInput` / `refreshCountdown`.
+- It forbids `innerHTML`, `eval(`, `new Function`, `insertAdjacentHTML` and similar **anywhere in popup.js/background.js, including comments**, plus `tab.url.startsWith(serviceNowBase)`, `tabs.find(t => !t.discarded)`, and a hardcoded ServiceNow host.
+- Manifests must have no `host_permissions` (only `optional_host_permissions: ["https://*/*"]`), no `content_scripts`, `externally_connectable`, or `content_security_policy`.
+- Some checks run real functions from `background.js` in a `vm` sandbox via `extractFunction()`, so those functions must stay top-level `function name(` declarations with no dependencies beyond what the test injects (e.g. `URL`). If you intentionally change a contract, update the test in the same change.
+- `publishing/privacy-policy/index.html` is a **draft** (`policy-status` meta = `draft`, placeholder support email). The test requires it to stay marked draft and keep specific disclosure phrases; do not mark it final or invent a contact address.
 
 ## Code conventions
-- Uses the `chrome.*` namespace in both browsers (no `browser.*`, no polyfill). 2-space indent, single quotes, semicolons, `const`/`async`-`await`; ES modules only in `.mjs` scripts/tests, plain classic scripts in the extension.
-- All state-changing background work (poll / ack / test / refresh) must go through `serial(fn)` in `background.js` so it never interleaves.
-- Ticket data is never persisted except the bounded `alarmHistory` in `chrome.storage.local`; alarm/ack/status state lives in `chrome.storage.session`. Both areas are restricted to trusted contexts.
-- ServiceNow requests are made by injecting `pageFetch` into the ServiceNow tab (`chrome.scripting.executeScript`, `world: 'MAIN'`) to reuse the user's session and `g_ck` token. `pageFetch` is serialized, so it must stay self-contained (no closure variables/outer helpers).
-- Validate any persisted setting before using it in a query (see `getIncidentState`, `getPageRefreshMinutes`: numeric regex, fall back to default). User-supplied URL must pass `normalizeServiceNowBase` (https origin only).
-- Log with the `[SN Alarm]` prefix and `console.warn` for non-fatal failures; never let history/notification failures block the audible alarm.
-- Error messages thrown from `requestJson` are shown to the user in the popup/notification — keep them actionable and free of ticket data.
-
-## Documentation is part of the change
-Per `plan.md` and `publishing/PUBLISHING_ASSETS.md`, any user-visible feature, data-schema, permission, or security change must update `README.md`, `plan.md` (incl. storage/migration history), and `RELEASE_NOTES.md` (the test asserts specific headings in these files — keep them). Releases also require `npm run generate-publishing-guide` (Python; regenerates DOCX + screenshots; PDF is re-exported manually). Never put a real ServiceNow URL, ticket, or company in screenshots/docs.
+- Uses `chrome.*` in both browsers (no `browser.*`, no polyfill). 2-space indent, single quotes, semicolons. Classic scripts in the extension; ES modules only for `.mjs` tooling.
+- State-changing background work (poll / ack / test / refresh) goes through `serial(fn)` in `background.js`. Because it is one queue, any awaited step that can hang must be time-bounded (`withTimeout`), or all later polls stall.
+- ServiceNow requests run by injecting `pageFetch` into the ServiceNow tab (`chrome.scripting.executeScript`, `world: 'MAIN'`) to reuse the user's session and `g_ck` token. `pageFetch` is serialized, so it must stay self-contained (no outer variables/helpers).
+- A background/unloaded tab is normal: use `isDiscardedTab()` (checks `status === 'unloaded'`, not only `discarded`) and restore the tab before injecting.
+- Validate any persisted value before use (`getIncidentState`, `getPageRefreshMinutes`: numeric regex, fall back to default; `onlyStrings` for lists). The user-supplied URL must pass `normalizeServiceNowBase` (https origin only); compare tab URLs by exact origin.
+- Ticket data is persisted only as the bounded `alarmHistory` in `chrome.storage.local`; alarm/ack/status state is in `chrome.storage.session`.
+- Log with the `[SN Alarm]` prefix and `console.warn` for non-fatal failures. History/notification failures must never block the audible alarm. Errors thrown from `requestJson` are shown to users, so keep them actionable and free of ticket data.
+- Never put a real ServiceNow URL, ticket, or company in code, docs, or screenshots.
