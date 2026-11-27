@@ -1,6 +1,6 @@
 # ServiceNow Ticket Alarm — Maintenance Plan
 
-**Current version:** 1.8.3
+**Current version:** 1.8.4
 **Versioning:** Semantic Versioning (SemVer)
 
 ## Purpose
@@ -52,6 +52,7 @@ No database migrations have been performed or are required (confirmed again for 
 - `pageRefreshMinutes` added in 1.4.0.
 - `descriptionTruncated` added in 1.5.0; older history is still readable.
 - `serviceNowBase` added in 1.7.0; version 1.8.0 removes the preset instance. Missing or invalid values are unconfigured until the user applies an HTTPS URL.
+- 1.8.4 changed no stored data; it only stopped recreating the browser-managed `sn_refresh` alarm on every worker start.
 - 1.8.3 added read-time sanitising of `companies`, `groups`, and `alarmHistory`; no keys, types, or defaults changed and no stored data is modified.
 
 ## Security model and controls
@@ -61,6 +62,8 @@ No database migrations have been performed or are required (confirmed again for 
 - Requests execute in the signed-in ServiceNow page context and use existing session cookies/token; credentials are never saved by the extension.
 - `chrome.storage.local` and `chrome.storage.session` are set to `TRUSTED_CONTEXTS`, so content scripts cannot access them.
 - DOM output uses `textContent`; stored ServiceNow values are never inserted as HTML. Tests forbid `innerHTML`, `eval`, and similar sinks.
+- The refresh alarm is only recreated when missing or when its interval changed; recreating it on every service-worker start (about once a minute) would keep postponing it forever.
+- A discarded/unloaded ServiceNow tab is reloaded before polling, and script injection is bounded by a 30-second timeout so the serial queue cannot stall.
 - Tab matching after a refresh uses exact origin comparison (`isServiceNowUrl`), not a string prefix.
 - Stored lists and history are sanitised on read so a corrupted value cannot stop polling or break the popup.
 - There are no content scripts, no `externally_connectable`, and no custom content-security-policy; tests enforce this. Runtime messages are accepted only from this extension.
@@ -75,6 +78,7 @@ No database migrations have been performed or are required (confirmed again for 
 - A full page refresh can discard unsaved edits. Use one dedicated monitoring tab and a separate work tab; 30 minutes is the recommended refresh setting.
 - Local history may contain sensitive ticket information. Operators must clear history according to their organization's data-retention policy.
 - Chrome alarms are best effort and can be delayed by browser or device power-saving behavior.
+- Browsers may freeze or discard background tabs (Memory Saver / sleeping tabs). The extension reloads a discarded ServiceNow tab, but exempting the ServiceNow site from tab sleeping or pinning the tab is the most reliable setup.
 
 ## Testing and release checklist
 

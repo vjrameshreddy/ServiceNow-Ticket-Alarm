@@ -155,19 +155,64 @@ async function pageFetch(url) {
   }
 }
 
+// Rejects instead of waiting forever. Every poll goes through the single serial() queue, so one step that
+// never settles (for example a frozen background tab) would block all later polls and stop monitoring.
+function withTimeout(promise, ms, message) {
+  let timer;
+  const timeout = new Promise((_, reject) => { timer = setTimeout(() => reject(new Error(message)), ms); });
+  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
+}
+
+function isDiscardedTab(tab) {
+  return !!(tab && (tab.discarded || tab.status === 'unloaded'));
+}
+
+// Reloads a tab and waits (bounded) until it finishes loading. The listener is registered first so a
+// fast load cannot be missed.
+function reloadTabAndWait(tabId, timeoutMs = 30000) {
+  return new Promise((resolve, reject) => {
+    let timer = null;
+    const listener = (id, info) => {
+      if (id === tabId && info.status === 'complete') finish();
+    };
+    function finish() {
+      clearTimeout(timer);
+      chrome.tabs.onUpdated.removeListener(listener);
+      resolve();
+    }
+    timer = setTimeout(finish, timeoutMs);
+    chrome.tabs.onUpdated.addListener(listener);
+    chrome.tabs.reload(tabId).catch((err) => {
+      clearTimeout(timer);
+      chrome.tabs.onUpdated.removeListener(listener);
+      reject(err);
+    });
+  });
+}
+
 async function requestJson(url, serviceNowBase) {
   const tabs = await chrome.tabs.query({ url: `${serviceNowBase}/*` });
-  const tab = tabs.find(t => !t.discarded) || tabs[0];
+  const tab = tabs.find(t => !isDiscardedTab(t)) || tabs[0];
   if (!tab) throw new Error(`No ServiceNow tab is open. Open ${serviceNowBase} and log in.`);
+
+  // The browser may discard an idle background tab (memory saver). A discarded tab has no page to run in
+  // and holds no unsaved work, so restore it instead of failing and stopping monitoring.
+  if (isDiscardedTab(tab)) {
+    try {
+      await reloadTabAndWait(tab.id);
+    } catch (_) {
+      throw new Error('The ServiceNow tab was unloaded by the browser and could not be restored. Reload that tab (F5).');
+    }
+  }
 
   let injected;
   try {
-    injected = await chrome.scripting.executeScript({
+    injected = await withTimeout(chrome.scripting.executeScript({
       target: { tabId: tab.id },
       world: 'MAIN',
       func: pageFetch,
       args: [url]
-    });
+    }), 30000, 'timed out');
   } catch (err) {
     throw new Error(`Cannot access the ServiceNow tab (${(err && err.message) || 'unknown'}). Reload that tab (F5).`);
   }
@@ -437,7 +482,7 @@ async function refreshServiceNowTab() {
   const serviceNowBase = await getServiceNowBase();
   if (!serviceNowBase) return;
   const tabs = await chrome.tabs.query({ url: `${serviceNowBase}/*` });
-  const tab = tabs.find(t => !t.discarded) || tabs[0];
+  const tab = tabs.find(t => !isDiscardedTab(t)) || tabs[0];
   if (!tab || !tab.id) return;
 
   // Reloading preserves the current ServiceNow URL. Users should not enable this while editing a ticket.
@@ -445,10 +490,18 @@ async function refreshServiceNowTab() {
   await patchStatus({ lastRefreshAt: Date.now() });
 }
 
+// Runs on every service-worker start (about once a minute), so it must not reset a schedule that is already
+// correct; recreating it each time would keep pushing the next refresh into the future so it never fires.
 async function ensureRefreshAlarm() {
   const minutes = await getPageRefreshMinutes();
+  const existing = await chrome.alarms.get(REFRESH_ALARM);
+  if (minutes === 0) {
+    if (existing) await chrome.alarms.clear(REFRESH_ALARM);
+    return;
+  }
+  if (existing && existing.periodInMinutes === minutes) return;
   await chrome.alarms.clear(REFRESH_ALARM);
-  if (minutes > 0) await chrome.alarms.create(REFRESH_ALARM, { periodInMinutes: minutes });
+  await chrome.alarms.create(REFRESH_ALARM, { periodInMinutes: minutes });
 }
 
 chrome.alarms.onAlarm.addListener((a) => {

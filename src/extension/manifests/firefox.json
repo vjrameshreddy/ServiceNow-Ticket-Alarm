@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "ServiceNow Ticket Alarm",
-  "version": "1.8.3",
+  "version": "1.8.4",
   "description": "Monitors selected ServiceNow incidents and raises a persistent alarm until acknowledged.",
   "permissions": [
     "alarms",

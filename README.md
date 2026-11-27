@@ -2,15 +2,15 @@
 
 A cross-browser Manifest V3 extension that watches a signed-in ServiceNow tab and raises a persistent alarm for incidents matching company, assignment-group, and incident-state filters.
 
-**Current version:** 1.8.3. See [RELEASE_NOTES.md](RELEASE_NOTES.md) for version history, assessment findings, and fixes.
+**Current version:** 1.8.4. See [RELEASE_NOTES.md](RELEASE_NOTES.md) for version history, assessment findings, and fixes.
 
 ## Browser support and packages
 
 | Browser | Support | Package / build directory | Audio approach |
 | --- | --- | --- | --- |
-| Google Chrome | Supported | `release/ServiceNow-Ticket-Alarm-1.8.3-chrome-edge.zip` / `dist/chromium` | Manifest V3 offscreen document |
+| Google Chrome | Supported | `release/ServiceNow-Ticket-Alarm-1.8.4-chrome-edge.zip` / `dist/chromium` | Manifest V3 offscreen document |
 | Microsoft Edge | Supported | Use the same Chromium package / `dist/chromium` | Manifest V3 offscreen document |
-| Mozilla Firefox | Supported with the included compatibility build | `release/ServiceNow-Ticket-Alarm-1.8.3-firefox.xpi` / `dist/firefox` | Persistent background-page audio fallback |
+| Mozilla Firefox | Supported with the included compatibility build | `release/ServiceNow-Ticket-Alarm-1.8.4-firefox.xpi` / `dist/firefox` | Persistent background-page audio fallback |
 
 ### Install a development build
 
@@ -104,11 +104,12 @@ It uses browser extension storage instead:
 - History retention is limited to 500 records and Descriptions are limited to 4,000 characters. A history-write error is logged but never stops the audible alert.
 - There are no third-party scripts, analytics, email/webhook integrations, or remote code loaders in this release.
 - Automatic page refresh can discard unsaved ServiceNow changes; use the dedicated monitoring tab approach above.
-- The latest assessment (1.8.3) found no critical or high-severity issues; see the Security & Vulnerability Assessment — Summary in [RELEASE_NOTES.md](RELEASE_NOTES.md).
+- The latest assessment (1.8.3, with availability fixes in 1.8.4) found no critical or high-severity issues; see the Security & Vulnerability Assessment — Summary in [RELEASE_NOTES.md](RELEASE_NOTES.md).
 
 ## Limits
 
 - The browser must be running and the computer must not be asleep.
+- Browsers can freeze or discard background tabs (Chrome/Edge Memory Saver, sleeping tabs). The extension reloads a discarded ServiceNow tab and keeps monitoring, but for the most reliable results pin the ServiceNow monitoring tab or exempt your ServiceNow site from tab sleeping.
 - The normal detection delay is up to one minute; browser scheduling can delay it while the device is heavily constrained.
 - A logged-in ServiceNow tab must be available. If the session expires, the extension cannot log in again; after two failed checks it shows an orange **OFF** badge and a health notification.
 - The ServiceNow request currently limits a poll to the 200 most recently opened incidents in the selected state. If more than 200 such incidents exist, an older matching ticket may not be observed until it appears within that window.

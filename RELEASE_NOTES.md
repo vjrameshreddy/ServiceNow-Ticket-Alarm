@@ -10,6 +10,40 @@ This project uses **Semantic Versioning**:
 
 Both source browser manifest versions and the `package.json` version must always match.
 
+## 1.8.4 — 2026-11-27
+
+PATCH release: fixes monitoring and page refresh stopping while the user works in a different browser tab.
+
+### Features added or modified
+
+- No user-visible features were added or removed.
+- Page refresh now keeps its schedule while the browser keeps stopping and restarting the extension's background worker.
+- If the browser unloads an idle ServiceNow tab (for example Chrome/Edge Memory Saver), the extension reloads it and continues monitoring instead of stopping.
+
+### Security findings, vulnerabilities, and fixes
+
+| ID | Finding | Severity | Fix | Verification |
+| --- | --- | --- | --- | --- |
+| F-10 | `ensureRefreshAlarm()` ran every time the Chromium service worker started (about once a minute, because the poll alarm wakes it) and always cleared and recreated the refresh alarm. Each restart pushed the next refresh a full interval into the future, so with a 30-minute interval the refresh effectively never fired while the browser was running normally. | High (availability; reported as "refresh is not working") | The schedule is now only recreated when it is missing or the interval changed, and removed only when refresh is disabled. | Behavioural test runs the real function against a simulated alarm store across repeated restarts. |
+| F-11 | A ServiceNow tab discarded or unloaded by the browser while the user was in another tab has no page to run the request in. Only `tab.discarded` was checked, so an unloaded tab was selected and the poll failed, and after two failures monitoring was reported as stopped until the user reloaded the tab by hand. | High (availability) | `isDiscardedTab()` also checks `status === 'unloaded'`. A usable tab is preferred; if only a discarded one exists, it is reloaded (bounded wait of 30 seconds) before polling. It holds no live page, so no unsaved work is lost. | Behavioural test of `isDiscardedTab`; source contracts. |
+| F-12 | Script injection into the tab had no time limit. All polls share one serial queue, so a request that never settled (for example a frozen background tab) would block every later poll. | Medium (availability) | `withTimeout()` bounds the injection to 30 seconds so it fails, reports a health warning, and the next poll can run. | Behavioural test that a never-settling promise is rejected. |
+
+No critical vulnerabilities were found. No permission, host-access, or data-handling change was made.
+
+### Operating guidance
+
+- Browser features that freeze or discard background tabs can still delay checks. For the most reliable monitoring, keep the ServiceNow monitoring tab pinned, or exempt your ServiceNow site from Memory Saver / tab-sleeping (Chrome: Settings > Performance; Edge: Settings > System and performance > Optimize performance > Sleeping tabs).
+- Not verified in a real browser here: the fixes are covered by behavioural tests of the real functions with simulated browser APIs, not by an end-to-end run. Please confirm with a refresh interval and a second active tab.
+
+### Database updates and migrations
+
+- No database exists and no database migrations were performed or are required.
+- No storage-schema change. The `sn_refresh` alarm is browser-managed scheduling state, not stored data; an existing alarm with an unchanged interval is now kept as-is.
+
+### Tests and verification
+
+- Added behavioural tests for `ensureRefreshAlarm` (create once, keep across restarts, reschedule on change, remove when disabled), `isDiscardedTab`, and `withTimeout`, plus contracts that injection is time-bounded and discarded tabs are restored.
+- Verified with `npm run verify` and `npm run package`.
 ## 1.8.3 — 2026-11-27
 
 Project-wide functional, security, and vulnerability assessment (static review of all shared source, both manifests, build/package scripts, tests, and documentation). PATCH release: backward-compatible fixes, hardening, tests, and documentation corrections.
@@ -227,7 +261,7 @@ No critical or high-severity vulnerabilities were found. No dependency vulnerabi
 
 ### Scope
 
-Assessed as of **version 1.8.3** (2026-11-27): static review of the Chromium and Firefox Manifest V3 configurations, shared background/popup/audio/offscreen source, storage behavior, build/package scripts, tests, and documentation, plus behavioural tests of URL/origin validation and list sanitising. No live penetration test, dynamic analysis, or authenticated ServiceNow API test was performed. No automated dependency scanner (for example Mend) was run because the project has no third-party dependencies; run it in CI if dependencies are ever added.
+Assessed as of **version 1.8.4** (2026-11-27; the full static review was performed for 1.8.3 and 1.8.4 added targeted availability fixes): static review of the Chromium and Firefox Manifest V3 configurations, shared background/popup/audio/offscreen source, storage behavior, build/package scripts, tests, and documentation, plus behavioural tests of URL/origin validation and list sanitising. No live penetration test, dynamic analysis, or authenticated ServiceNow API test was performed. No automated dependency scanner (for example Mend) was run because the project has no third-party dependencies; run it in CI if dependencies are ever added.
 
 ### Current assessment
 
@@ -243,7 +277,8 @@ Assessed as of **version 1.8.3** (2026-11-27): static review of the Chromium and
 | Storage integrity/availability | Mitigated | Lists and history are sanitised on read (F-2, F-6); history is bounded and cannot stop the alarm when a write fails. |
 | Notifications | Fixed in 1.8.3 | Valid packaged icon path (F-3). |
 | Transport | Pass | HTTPS-only origin; request timeout of 20 seconds; no certificate-validation bypass. |
-| Page refresh | Residual operational risk | Reload can discard unsaved work; dedicated monitoring tab and warning are required mitigations. |
+| Page refresh | Residual operational risk | Reload can discard unsaved work; dedicated monitoring tab and warning are required mitigations. Schedule persistence across worker restarts fixed in 1.8.4 (F-10). |
+| Monitoring availability | Mitigated | Discarded/unloaded tabs are restored (F-11) and tab requests are time-bounded (F-12). Browser tab-freezing can still delay checks; see operating guidance. |
 | Dependency risk | Pass | No third-party package or runtime dependency is used; no lock file is needed. |
 | Email/webhook exfiltration | Not present | No outbound integration beyond the user-approved ServiceNow origin. |
 | Logging | Pass | Only generic warning messages with the `[SN Alarm]` prefix; no ticket data or credentials are logged. |

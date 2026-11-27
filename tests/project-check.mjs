@@ -103,8 +103,9 @@ assert.doesNotMatch(read('scripts/package.ps1'), /Compress-Archive/, 'Packaging 
 
 // Behavioural checks: run the real functions from source in an isolated context.
 function extractFunction(source, name) {
-  const start = source.indexOf(`function ${name}(`);
+  let start = source.indexOf(`function ${name}(`);
   assert(start >= 0, `Function ${name} not found.`);
+  if (source.slice(Math.max(0, start - 6), start) === 'async ') start -= 6;
   let depth = 0;
   for (let i = source.indexOf('{', start); i < source.length; i++) {
     if (source[i] === '{') depth++;
@@ -129,6 +130,61 @@ assert.equal(isServiceNowUrl('https://example.service-now.com.evil.test/', 'http
 assert.equal(isServiceNowUrl('https://example.service-now.com@evil.test/', 'https://example.service-now.com'), false, 'Userinfo trick must not match.');
 assert.equal(isServiceNowUrl('not a url', 'https://example.service-now.com'), false);
 assert.deepEqual(Array.from(onlyStrings(['Acme', 7, null, '  ', { a: 1 }, 'Beta'])), ['Acme', 'Beta']);
+
+// Version 1.8.4: the refresh alarm must survive service-worker restarts, and discarded tabs must be restored.
+{
+  const calls = { create: 0, clear: 0 };
+  const alarmStore = new Map();
+  const ctx = {
+    chrome: {
+      alarms: {
+        get: async (name) => alarmStore.get(name),
+        clear: async (name) => { calls.clear++; alarmStore.delete(name); },
+        create: async (name, info) => { calls.create++; alarmStore.set(name, { name, ...info }); }
+      }
+    },
+    minutes: 0
+  };
+  vm.createContext(ctx);
+  vm.runInContext(
+    `const REFRESH_ALARM = 'sn_refresh'; async function getPageRefreshMinutes() { return minutes; }\n` +
+    `${extractFunction(background, 'ensureRefreshAlarm')}\n${extractFunction(background, 'isDiscardedTab')}`,
+    ctx
+  );
+  const reset = () => { calls.create = 0; calls.clear = 0; };
+
+  ctx.minutes = 30;
+  await ctx.ensureRefreshAlarm();
+  assert.deepEqual({ ...calls }, { create: 1, clear: 1 }, 'First start must create the refresh alarm.');
+  reset();
+  for (let restart = 0; restart < 5; restart++) await ctx.ensureRefreshAlarm();
+  assert.deepEqual({ ...calls }, { create: 0, clear: 0 }, 'Service-worker restarts must NOT reset an unchanged refresh schedule.');
+  ctx.minutes = 15;
+  await ctx.ensureRefreshAlarm();
+  assert.equal(alarmStore.get('sn_refresh').periodInMinutes, 15, 'A changed interval must reschedule the alarm.');
+  reset();
+  ctx.minutes = 0;
+  await ctx.ensureRefreshAlarm();
+  assert.equal(alarmStore.has('sn_refresh'), false, 'Disabling refresh must remove the alarm.');
+  reset();
+  await ctx.ensureRefreshAlarm();
+  assert.deepEqual({ ...calls }, { create: 0, clear: 0 }, 'Disabled refresh must not touch alarms.');
+
+  assert.equal(ctx.isDiscardedTab({ discarded: true }), true);
+  assert.equal(ctx.isDiscardedTab({ status: 'unloaded' }), true);
+  assert.equal(ctx.isDiscardedTab({ status: 'complete', discarded: false }), false);
+  assert.equal(ctx.isDiscardedTab(undefined), false);
+}
+{
+  const tctx = { setTimeout, clearTimeout };
+  vm.createContext(tctx);
+  vm.runInContext(extractFunction(background, 'withTimeout'), tctx);
+  await assert.rejects(tctx.withTimeout(new Promise(() => {}), 20, 'timed out'), /timed out/, 'A step that never settles must be rejected so the serial queue cannot stall.');
+  assert.equal(await tctx.withTimeout(Promise.resolve('ok'), 1000, 'timed out'), 'ok');
+}
+assert.match(background, /withTimeout\(chrome\.scripting\.executeScript/, 'Script injection into the ServiceNow tab must be time-bounded.');
+assert.match(background, /reloadTabAndWait\(tab\.id\)/, 'A discarded ServiceNow tab must be restored before polling.');
+assert.doesNotMatch(background, /tabs\.find\(t => !t\.discarded\)/, 'Use isDiscardedTab(); tab.discarded alone misses status "unloaded".');
 
 for (const target of ['chromium', 'firefox']) {
   const distManifest = JSON.parse(read(`dist/${target}/manifest.json`));
