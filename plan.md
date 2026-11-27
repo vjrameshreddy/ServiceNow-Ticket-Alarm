@@ -1,0 +1,96 @@
+# ServiceNow Ticket Alarm — Maintenance Plan
+
+**Current version:** 1.8.2  
+**Versioning:** Semantic Versioning (SemVer)
+
+## Purpose
+
+Monitor a configured ServiceNow instance from Chrome and draw the operator's attention to matching incidents using a persistent alarm, notification, badge, and local alarm history.
+
+## Architecture
+
+| Component | Responsibility |
+| --- | --- |
+| `src/extension/common/` | Shared popup, background, alarm audio, offscreen document, and icon source. |
+| `src/extension/manifests/chromium.json` | Chrome/Edge Manifest V3 service-worker package definition. |
+| `src/extension/manifests/firefox.json` | Firefox Manifest V3 background-page package definition. |
+| `scripts/build.mjs` | Copies shared source and the selected manifest into `dist/chromium` and `dist/firefox`. |
+| `scripts/package.ps1` | Produces Chrome/Edge ZIP and Firefox XPI packages from generated builds. |
+| `scripts/create_publishing_guide.py` | Generates store-submission DOCX material and generic screenshots under `publishing/`. |
+| `publishing/PUBLISHING_ASSETS.md` | Canonical marketplace asset inventory and mandatory update process. |
+| `tests/project-check.mjs` | Dependency-free structural/security regression checks. |
+
+## Functional flow
+
+1. A browser extension alarm invokes a poll every minute.
+2. The extension validates and uses the configured HTTPS ServiceNow base URL, then injects a short-lived fetch into an open matching tab so ServiceNow cookies and the page token are used without exposing or storing credentials.
+3. It reads the most recent 200 incidents in the selected numeric state, filters matching company and assignment-group values, and compares them to acknowledgement state.
+4. Newly eligible tickets start an audible alarm and are added to local history.
+5. Acknowledgement stops sound and suppresses those incident numbers until they leave the monitored state.
+6. If a configurable page-refresh interval is set, a second browser alarm reloads one open ServiceNow tab; completion triggers a poll.
+
+## Data storage and migrations
+
+There is **no database** and no database migration framework. The application uses Chrome-managed key/value storage only.
+
+| Key | Storage | Schema / use | Compatibility or migration |
+| --- | --- | --- | --- |
+| `serviceNowBase` | local | HTTPS origin string | Missing/invalid value remains unconfigured; the user must choose **Edit URL** and apply an origin through the browser-permission prompt. |
+| `companies` | local | `string[]` | Missing value defaults to `[]`. |
+| `groups` | local | `string[]` | Missing value defaults to the default assignment group. An explicit empty array means all groups. |
+| `incidentState` | local | numeric string | Missing/invalid value defaults to `"1"`. |
+| `pageRefreshMinutes` | local | integer `0..1440` | Missing/invalid value defaults to `0` (disabled). |
+| `alarmHistory` | local | newest-first ticket records | Missing value defaults to `[]`; retains at most 500 records. Version 1.5.0 records may include `descriptionTruncated`. |
+| `alarm`, `acked`, `status` | session | runtime alarm, acknowledgement, and health state | Cleared with Chrome; no migrations. |
+
+### Migration history to date
+
+No database migrations have been performed or are required. Settings were introduced as optional Chrome storage keys and are backward-compatible through default values:
+
+- `incidentState` added in 1.2.0.
+- `alarmHistory` added in 1.3.0.
+- `pageRefreshMinutes` added in 1.4.0.
+- `descriptionTruncated` added in 1.5.0; older history is still readable.
+- `serviceNowBase` added in 1.7.0; version 1.8.0 removes the preset instance. Missing or invalid values are unconfigured until the user applies an HTTPS URL.
+
+## Security model and controls
+
+- No ServiceNow host is bundled as a required host permission. A user must choose **Edit URL** and explicitly approve the configured HTTPS host at runtime.
+- Chrome/Edge use the offscreen document API for audio; Firefox uses the included background-page audio fallback because it does not use the Chromium offscreen-document permission.
+- Requests execute in the signed-in ServiceNow page context and use existing session cookies/token; credentials are never saved by the extension.
+- `chrome.storage.local` and `chrome.storage.session` are set to `TRUSTED_CONTEXTS`, so content scripts cannot access them.
+- DOM output uses `textContent`; stored ServiceNow values are never inserted as HTML.
+- State and refresh values are strictly validated before they are used in ServiceNow queries or schedules.
+- Alarm history is size-bounded, and history errors are isolated so they cannot prevent alarm playback.
+- No external webhooks, email delivery, analytics, or remote-code execution are implemented.
+
+## Known limitations and operating guidance
+
+- A ServiceNow tab must remain open and logged in.
+- Polls query only the 200 newest incidents in the configured state.
+- A full page refresh can discard unsaved edits. Use one dedicated monitoring tab and a separate work tab; 30 minutes is the recommended refresh setting.
+- Local history may contain sensitive ticket information. Operators must clear history according to their organization's data-retention policy.
+- Chrome alarms are best effort and can be delayed by browser or device power-saving behavior.
+
+## Testing and release checklist
+
+Before every release:
+
+1. Run `npm run verify` and `npm run package`.
+2. Manually load/reload the Chromium build in Chrome or Edge and the Firefox build as a temporary add-on.
+3. Verify **Test alarm**, **Acknowledge**, **Check now**, company/group/state filters, history display and clearing, invalid refresh input, configured page refresh, and health behavior with a logged-in test tab.
+4. Confirm no unwanted host permissions or external scripts were added.
+5. Review the size and sensitivity of newly persisted data.
+6. Update both source manifests, `package.json`, `README.md`, this plan, and `RELEASE_NOTES.md` together.
+
+## Future-change documentation rule
+
+Every future feature, modification, removal, security finding, vulnerability, data-schema change, configuration change, or migration must update:
+
+- both source browser manifests and `package.json` version when a release is made,
+- `README.md` user-facing behavior and configuration,
+- `plan.md` architecture, storage schema, migration history, security controls, and tests,
+- `RELEASE_NOTES.md` version-wise changes, database/migration status, assessment findings, and fixes,
+- tests when behavior or a security contract changes,
+- the publishing guide and screenshots for every release, with refreshed content whenever the store listing or visible interface changes,
+- `publishing/PUBLISHING_ASSETS.md` whenever marketplace assets or their review process changes.

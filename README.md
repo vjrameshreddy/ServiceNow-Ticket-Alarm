@@ -1,0 +1,115 @@
+# ServiceNow Ticket Alarm
+
+A cross-browser Manifest V3 extension that watches a signed-in ServiceNow tab and raises a persistent alarm for incidents matching company, assignment-group, and incident-state filters.
+
+**Current version:** 1.8.2. See [RELEASE_NOTES.md](RELEASE_NOTES.md) for version history, assessment findings, and fixes.
+
+## Browser support and packages
+
+| Browser | Support | Package / build directory | Audio approach |
+| --- | --- | --- | --- |
+| Google Chrome | Supported | `release/ServiceNow-Ticket-Alarm-1.6.0-chrome-edge.zip` / `dist/chromium` | Manifest V3 offscreen document |
+| Microsoft Edge | Supported | Use the same Chromium package / `dist/chromium` | Manifest V3 offscreen document |
+| Mozilla Firefox | Supported with the included compatibility build | `release/ServiceNow-Ticket-Alarm-1.6.0-firefox.xpi` / `dist/firefox` | Persistent background-page audio fallback |
+
+### Install a development build
+
+- **Chrome / Edge:** run `npm run build`, open the browser's extension-management page, enable developer mode, choose **Load unpacked**, then select `dist/chromium`.
+- **Firefox:** run `npm run build`, open `about:debugging#/runtime/this-firefox`, choose **Load Temporary Add-on**, and select `dist/firefox/manifest.json`. The included `.xpi` is an unsigned development package; normal Firefox installations require Mozilla signing for persistent installation.
+
+The Chromium ZIP contains the extension files without an enclosing project folder. Extract it before choosing **Load unpacked**. The Firefox XPI is a ZIP-format extension package.
+
+## Project structure
+
+```text
+src/extension/
+  common/                 Shared extension source: background, popup, audio, icons
+  manifests/              Browser-specific manifests
+scripts/
+  build.mjs               Produces browser-specific unpacked builds
+  package.ps1             Produces Chrome/Edge ZIP and Firefox XPI packages
+tests/
+  project-check.mjs       Dependency-free structural/security regression checks
+dist/                     Generated unpacked browser builds (not source of truth)
+release/                  Generated distributable packages
+README.md                 User and operator documentation
+plan.md                   Architecture, storage, security, and maintenance plan
+RELEASE_NOTES.md          Version history and security assessment
+```
+
+## Build, package, and verify
+
+This project has no third-party runtime dependencies. Use Node.js and PowerShell on Windows:
+
+```powershell
+npm run verify
+npm run package
+```
+
+- `npm run verify` performs script syntax checks, builds both browser directories, and runs structural/security contract tests.
+- `npm run package` rebuilds the extension and produces the Chrome/Edge ZIP and Firefox XPI under `release/`.
+
+
+## Publishing assets
+
+The store-ready submission guide is available at `publishing/ServiceNow-Ticket-Alarm-Store-Submission-Package.docx` and as a PDF in the same folder. It includes product copy, privacy disclosures, store checklist, and generic screenshots. Use the standalone PNG files under `publishing/assets/` for Edge Add-ons and Firefox Add-ons submissions. They are the canonical marketplace screenshot set and contain no private ServiceNow URL or customer data. Do not remove or replace them with live customer data.
+
+Regenerate the guide and screenshots for every release. Update the affected screenshot(s) whenever the UI, product flow, permissions, data handling, browser support, or store listing changes:
+
+```powershell
+npm run generate-publishing-guide
+```
+
+## How it works
+
+- The background code polls once per minute using the existing logged-in ServiceNow tab. The ServiceNow base URL has no preset value: click **Edit URL**, enter your HTTPS instance origin, then choose **Apply URL**. Applying the URL asks for an explicit browser permission for that origin. It requests incidents in the configured numeric `incident_state` (default `1`, normally New).
+- A ticket must match a configured company **and** assignment group. Matching is case-insensitive and partial. The default group is **Application Visibility Segmentation**; an empty group list matches all groups.
+- A matching unacknowledged ticket starts a looping synthesized siren, shows a sticky notification, and displays the number of active alarms on the extension badge.
+- **Acknowledge** stops the alarm and suppresses the same ticket while it remains in the monitored state. A different matching ticket, or a ticket that leaves and later returns to the monitored state, can alert again.
+- The popup can refresh the open ServiceNow tab at a configurable interval. When the refresh completes, the extension immediately polls again.
+- A newly triggered alarm is recorded in local alarm history with ticket number, short description, stored Description, priority, company, assignment group, incident-state value, and trigger time.
+
+## Configuration
+
+| Setting | Default | Notes |
+| --- | --- | --- |
+| ServiceNow base URL | Not configured | HTTPS origin only. Click **Edit URL** before entering a value; **Apply URL** prompts for access to that specific instance. |
+| Companies | None | At least one company is required. Partial, case-insensitive matches are used. |
+| Incident state | `1` | Enter the numeric state value used by your ServiceNow instance. |
+| Assignment groups | `Application Visibility Segmentation` | Remove all groups to monitor every assignment group. |
+| Page refresh | `0` (off) | Accepts whole minutes from `1` to `1440` when enabled. |
+| Alarm history | 500 records maximum | A stored Description is capped at 4,000 characters per record. |
+
+### Page refresh best practice
+
+Use a **dedicated ServiceNow tab** for monitoring and set its refresh interval to **30 minutes**. Use a separate tab for normal ticket work. A refresh can discard unsaved form edits, so leave refresh at `0` if you use the monitored tab to edit records. The visible countdown updates only while the popup is open and does not create a background timer or additional ticket polling.
+
+## Data storage and migrations
+
+This project has **no server database, local database file, schema engine, or database migration scripts**.
+
+It uses browser extension storage instead:
+
+| Storage area | Keys | Lifetime | Migration status |
+| --- | --- | --- | --- |
+| local extension storage | `serviceNowBase`, `companies`, `groups`, `incidentState`, `pageRefreshMinutes`, `alarmHistory` | Persists in the local browser profile | No explicit migrations to date. New keys use safe defaults when absent. |
+| session extension storage | `alarm`, `acked`, `status` | Cleared when the browser closes | No migration required; this is ephemeral runtime state. |
+
+`alarmHistory` entries in version 1.5.0+ can include `descriptionTruncated`. Older entries remain compatible; the popup omits the truncation note if the field is absent.
+
+## Security and data handling
+
+- No ServiceNow host is hardcoded in the package. The user must configure an HTTPS instance origin and approve the corresponding runtime browser permission; the extension does not store ServiceNow credentials.
+- Stored ticket history can contain sensitive operational data, including Descriptions. It is held in the local browser extension profile, restricted to trusted extension contexts, and can be cleared from the popup.
+- History retention is limited to 500 records and Descriptions are limited to 4,000 characters. A history-write error is logged but never stops the audible alert.
+- There are no third-party scripts, analytics, email/webhook integrations, or remote code loaders in this release.
+- Automatic page refresh can discard unsaved ServiceNow changes; use the dedicated monitoring tab approach above.
+
+## Limits
+
+- The browser must be running and the computer must not be asleep.
+- The normal detection delay is up to one minute; browser scheduling can delay it while the device is heavily constrained.
+- A logged-in ServiceNow tab must be available. If the session expires, the extension cannot log in again; after two failed checks it shows an orange **OFF** badge and a health notification.
+- The ServiceNow request currently limits a poll to the 200 most recently opened incidents in the selected state. If more than 200 such incidents exist, an older matching ticket may not be observed until it appears within that window.
+
+For architecture, maintenance requirements, known limitations, and future-change rules, see [plan.md](plan.md). Marketplace asset rules are in [publishing/PUBLISHING_ASSETS.md](publishing/PUBLISHING_ASSETS.md).
