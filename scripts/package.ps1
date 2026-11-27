@@ -13,10 +13,28 @@ $version = $package.version
 $chromiumArchive = Join-Path $release "ServiceNow-Ticket-Alarm-$version-chrome-edge.zip"
 $firefoxArchive = Join-Path $release "ServiceNow-Ticket-Alarm-$version-firefox.xpi"
 
-Remove-Item -LiteralPath $chromiumArchive -Force -ErrorAction SilentlyContinue
-Remove-Item -LiteralPath $firefoxArchive -Force -ErrorAction SilentlyContinue
-Compress-Archive -Path (Join-Path $dist 'chromium\*') -DestinationPath $chromiumArchive -Force
-Compress-Archive -Path (Join-Path $dist 'firefox\*') -DestinationPath $firefoxArchive -Force
+# The built-in zip cmdlet rejects the .xpi extension (and can emit backslash entry names on some .NET versions),
+# so write the archives with .NET and explicit forward-slash entry names.
+Add-Type -AssemblyName System.IO.Compression
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+
+function New-PortableZip {
+  param([string]$SourceDir, [string]$Destination)
+  Remove-Item -LiteralPath $Destination -Force -ErrorAction SilentlyContinue
+  $sourceRoot = (Resolve-Path -LiteralPath $SourceDir).Path.TrimEnd('\')
+  $zip = [System.IO.Compression.ZipFile]::Open($Destination, [System.IO.Compression.ZipArchiveMode]::Create)
+  try {
+    Get-ChildItem -LiteralPath $sourceRoot -Recurse -File | ForEach-Object {
+      $entryName = $_.FullName.Substring($sourceRoot.Length + 1).Replace('\', '/')
+      [void][System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, $_.FullName, $entryName, [System.IO.Compression.CompressionLevel]::Optimal)
+    }
+  } finally {
+    $zip.Dispose()
+  }
+}
+
+New-PortableZip -SourceDir (Join-Path $dist 'chromium') -Destination $chromiumArchive
+New-PortableZip -SourceDir (Join-Path $dist 'firefox') -Destination $firefoxArchive
 
 Write-Output "Created: $chromiumArchive"
 Write-Output "Created: $firefoxArchive"

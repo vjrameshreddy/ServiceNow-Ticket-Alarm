@@ -55,16 +55,30 @@ function serial(fn) {
   return run;
 }
 
+// A corrupt stored list must not make every poll throw, so non-string entries are dropped.
+function onlyStrings(list) {
+  return list.filter(v => typeof v === 'string' && v.trim() !== '');
+}
+
 async function getCompanies() {
   const { companies } = await chrome.storage.local.get('companies');
-  return Array.isArray(companies) ? companies : [];
+  return Array.isArray(companies) ? onlyStrings(companies) : [];
 }
 
 // Assignment groups to alarm on. Never saved yet = default list; saved empty = all groups.
 const DEFAULT_GROUPS = ['Application Visibility Segmentation'];
 async function getGroups() {
   const { groups } = await chrome.storage.local.get('groups');
-  return Array.isArray(groups) ? groups : DEFAULT_GROUPS;
+  return Array.isArray(groups) ? onlyStrings(groups) : DEFAULT_GROUPS;
+}
+
+// Exact origin comparison; a plain startsWith would also match https://host.example.evil.test.
+function isServiceNowUrl(url, serviceNowBase) {
+  try {
+    return new URL(url).origin === serviceNowBase;
+  } catch (_) {
+    return false;
+  }
 }
 
 async function getIncidentState() {
@@ -286,7 +300,7 @@ function showAlarmNotification(tickets, test) {
   const more = tickets.length > 4 ? ` +${tickets.length - 4} more` : '';
   chrome.notifications.create(ALARM_NOTIFICATION_ID, {
     type: 'basic',
-    iconUrl: 'icon128.png',
+    iconUrl: 'icons/light/icon128.png',
     title: test ? 'Test alarm' : `${tickets.length} matching ticket${tickets.length > 1 ? 's' : ''} - acknowledge`,
     message: test ? 'Click to acknowledge and stop the alarm.' : list.join('\n') + more,
     requireInteraction: true,
@@ -358,7 +372,7 @@ async function poll() {
     if (failCount >= FAILS_BEFORE_WARNING && !prev.healthNotified) {
       chrome.notifications.create(HEALTH_NOTIFICATION_ID, {
         type: 'basic',
-        iconUrl: 'icon128.png',
+        iconUrl: 'icons/light/icon128.png',
         title: 'Ticket alarm is NOT monitoring',
         message: `${err.message} Click to open ServiceNow.`
       });
@@ -463,7 +477,7 @@ chrome.storage.onChanged.addListener((changes, area) => {
 chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
   if (changeInfo.status !== 'complete' || !tab.url) return;
   getServiceNowBase().then((serviceNowBase) => {
-    if (serviceNowBase && tab.url.startsWith(serviceNowBase)) serial(poll);
+    if (serviceNowBase && isServiceNowUrl(tab.url, serviceNowBase)) serial(poll);
   });
 });
 

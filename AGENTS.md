@@ -6,11 +6,11 @@ This file provides guidance to agents when working with code in this repository.
 - Plain JS (no bundler, no deps, no TypeScript). `npm run verify` = lint + build + test; use it before finishing.
 - `npm run lint` is only `node --check` (syntax) on the 4 files in `src/extension/common/` — there is no ESLint/Prettier.
 - `npm test` runs a single script, `tests/project-check.mjs` (no framework, so no single-test flag). It is a "contract" test of string/regex asserts against source, docs and `dist/`. **It reads `dist/*/manifest.json`, so run `npm run build` first.** To iterate on one check, edit/run that file directly: `node tests/project-check.mjs`.
-- `npm run package` needs PowerShell (`scripts/package.ps1`) and writes to `release/`.
+- `npm run package` needs PowerShell (`scripts/package.ps1`) and writes to `release/`; do not reintroduce `Compress-Archive` (it rejects `.xpi`; the test forbids it).
 
 ## Source layout / build
 - Edit only `src/extension/common/` (shared by both browsers) and `src/extension/manifests/{chromium,firefox}.json`. `dist/` and `release/` are generated and committed — never hand-edit `dist/`; rebuild.
-- `scripts/build.mjs` copies `common/` into `dist/chromium` and `dist/firefox` and fails if either manifest `version` differs from `package.json`. Bump the version in **both manifests and `package.json` together**.
+- `scripts/build.mjs` copies `common/` into `dist/chromium` and `dist/firefox` and fails if either manifest `version` differs from `package.json`. Bump the version in **both manifests and `package.json` together**; the test also fails unless `README.md` and `plan.md` show the same "Current version", README package file names use it, and `RELEASE_NOTES.md` has a `## <version> — ` section.
 - Chromium uses an MV3 service worker + offscreen document (`offscreen.html/js`) for looping audio; Firefox uses background scripts `["audio.js","background.js"]` and `createAlarmAudio()` fallback. `background.js` must keep working in both (feature-detect `chrome.offscreen`, don't assume it).
 
 ## Contract-test gotchas (`tests/project-check.mjs`)

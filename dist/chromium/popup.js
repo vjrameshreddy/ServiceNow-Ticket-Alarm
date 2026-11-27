@@ -1,4 +1,4 @@
-const $ = (id) => document.getElementById(id);
+﻿const $ = (id) => document.getElementById(id);
 
 const DEFAULT_GROUPS = ['Application Visibility Segmentation'];
 const DEFAULT_INCIDENT_STATE = '1';
@@ -7,9 +7,14 @@ let serviceNowUrlEditing = false;
 const REFRESH_ALARM = 'sn_refresh';
 let refreshCountdownTimer = null;
 
+// A corrupt stored list must not break rendering, so non-string entries are dropped.
+function onlyStrings(list) {
+  return list.filter(v => typeof v === 'string' && v.trim() !== '');
+}
+
 async function getCompanies() {
   const { companies } = await chrome.storage.local.get('companies');
-  return Array.isArray(companies) ? companies : [];
+  return Array.isArray(companies) ? onlyStrings(companies) : [];
 }
 
 function normalizeServiceNowBase(value) {
@@ -29,7 +34,7 @@ async function getServiceNowBase() {
 
 async function getGroups() {
   const { groups } = await chrome.storage.local.get('groups');
-  return Array.isArray(groups) ? groups : DEFAULT_GROUPS;
+  return Array.isArray(groups) ? onlyStrings(groups) : DEFAULT_GROUPS;
 }
 
 async function getIncidentState() {
@@ -40,7 +45,7 @@ async function getIncidentState() {
 
 async function getAlarmHistory() {
   const { alarmHistory } = await chrome.storage.local.get('alarmHistory');
-  return Array.isArray(alarmHistory) ? alarmHistory : [];
+  return Array.isArray(alarmHistory) ? alarmHistory.filter(e => e && typeof e === 'object') : [];
 }
 
 async function getPageRefreshMinutes() {
@@ -62,6 +67,11 @@ async function renderRefreshCountdown(refreshMinutes) {
   }
 
   const alarm = await chrome.alarms.get(REFRESH_ALARM);
+  // Overlapping renders can both pass the first clear while awaiting; clear again so no timer leaks.
+  if (refreshCountdownTimer !== null) {
+    clearInterval(refreshCountdownTimer);
+    refreshCountdownTimer = null;
+  }
   if (!alarm || !Number.isFinite(alarm.scheduledTime)) {
     el.textContent = 'Automatic refresh is enabled; waiting for its schedule.';
     return;
@@ -123,7 +133,7 @@ function renderHistory(entries) {
   $('historyEmpty').style.display = entries.length === 0 ? 'block' : 'none';
 }
 
-// Renders a removable list (built with textContent, never innerHTML).
+// Renders a removable list (built with textContent, never parsed as HTML).
 function renderList(listId, items, onRemove) {
   const list = $(listId);
   list.textContent = '';
@@ -163,11 +173,12 @@ async function render() {
   });
   renderSuggestions('seen', st.seen);
   renderSuggestions('seenGroups', st.seenGroups);
-  $('serviceNowUrlInput').value = serviceNowBase;
+  // Session status changes every poll and re-renders; never overwrite what the user is typing.
+  if (!serviceNowUrlEditing) $('serviceNowUrlInput').value = serviceNowBase;
   $('serviceNowUrlInput').disabled = !serviceNowUrlEditing;
   $('saveServiceNowUrlBtn').textContent = serviceNowUrlEditing ? 'Apply URL' : 'Edit URL';
-  $('stateInput').value = incidentState;
-  $('refreshInput').value = pageRefreshMinutes;
+  if (document.activeElement !== $('stateInput')) $('stateInput').value = incidentState;
+  if (document.activeElement !== $('refreshInput')) $('refreshInput').value = pageRefreshMinutes;
   renderRefreshCountdown(pageRefreshMinutes);
   renderHistory(alarmHistory);
 
@@ -241,6 +252,8 @@ async function saveServiceNowBase() {
   const previous = await getServiceNowBase();
   await chrome.storage.local.set({ serviceNowBase });
   serviceNowUrlEditing = false;
+  // An unchanged URL fires no storage event, so re-render explicitly to lock the field again.
+  await render();
   if (previous && previous !== serviceNowBase) {
     chrome.permissions.remove({ origins: [`${previous}/*`] }).catch(() => {});
   }

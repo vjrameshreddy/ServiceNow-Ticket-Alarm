@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import vm from 'node:vm';
 
 const root = process.cwd();
 const read = (file) => readFileSync(join(root, file), 'utf8');
@@ -65,6 +66,69 @@ assert.match(releaseNotes, /## Security & Vulnerability Assessment — Summary/,
 assert.match(plan, /## Data storage and migrations/, 'The project plan must document storage and migrations.');
 assert.match(readme, /## Publishing assets/, 'README must document publishing assets.');
 assert.match(read('publishing/PUBLISHING_ASSETS.md'), /Mandatory update rule/, 'Marketplace assets must have a mandatory update policy.');
+
+// Version 1.8.3 regression contracts.
+assert.doesNotMatch(background, /iconUrl: 'icon128\.png'/, 'Notification icons must use the packaged icons/ path, not a file that is not shipped.');
+assert.match(background, /iconUrl: 'icons\/light\/icon128\.png'/, 'Notifications must reference the packaged icon.');
+assert.doesNotMatch(background, /tab\.url\.startsWith\(serviceNowBase\)/, 'Tab URLs must be compared by exact origin, not by string prefix.');
+assert.match(background, /isServiceNowUrl\(tab\.url, serviceNowBase\)/, 'Post-refresh polling must use the exact-origin comparison.');
+assert.match(background, /function onlyStrings/, 'Stored company/group lists must be sanitised before use.');
+assert.match(popup, /function onlyStrings/, 'The popup must sanitise stored company/group lists before rendering.');
+assert.match(popup, /if \(!serviceNowUrlEditing\) \$\('serviceNowUrlInput'\)\.value/, 'Re-rendering must not overwrite a URL being edited.');
+assert.doesNotMatch(popup, /innerHTML|insertAdjacentHTML|outerHTML|document\.write|eval\(/, 'The popup must never render stored data as HTML or execute dynamic code.');
+assert.doesNotMatch(background, /innerHTML|eval\(|new Function|importScripts\(\s*['"]https?:/, 'Background code must not execute dynamic or remote code.');
+for (const manifest of [chromiumManifest, firefoxManifest]) {
+  assert(!JSON.stringify(manifest).includes('http://'), 'Manifests must not reference cleartext HTTP.');
+  assert(!('content_scripts' in manifest), 'No content scripts are expected; storage hardening assumes none.');
+  assert(!('externally_connectable' in manifest), 'The extension must not accept messages from web pages.');
+  assert(!('content_security_policy' in manifest), 'Do not weaken the default extension CSP.');
+}
+for (const manifest of [chromiumManifest, firefoxManifest]) {
+  for (const icon of Object.values(manifest.icons)) {
+    assert(existsSync(join(root, 'src/extension/common', icon)), `Manifest icon is missing from source: ${icon}`);
+  }
+}
+assert(existsSync(join(root, 'src/extension/common/icons/light/icon128.png')), 'The notification icon file must exist in the package.');
+
+// Documentation must stay synchronised with the package version.
+assert.match(readme, new RegExp(`\\*\\*Current version:\\*\\* ${pkg.version.replaceAll('.', '\\.')}`), 'README current version must match package.json.');
+assert.match(plan, new RegExp(`\\*\\*Current version:\\*\\* ${pkg.version.replaceAll('.', '\\.')}`), 'plan.md current version must match package.json.');
+assert.match(releaseNotes, new RegExp(`^## ${pkg.version.replaceAll('.', '\\.')} — `, 'm'), 'RELEASE_NOTES.md must have a section for the current version.');
+assert.match(readme, new RegExp(`ServiceNow-Ticket-Alarm-${pkg.version.replaceAll('.', '\\.')}-chrome-edge\\.zip`), 'README package names must use the current version.');
+assert.match(readme, new RegExp(`ServiceNow-Ticket-Alarm-${pkg.version.replaceAll('.', '\\.')}-firefox\\.xpi`), 'README package names must use the current version.');
+assert.match(releaseNotes, /### Database updates and migrations/, 'Release notes must record database/migration status.');
+assert.match(plan, /### Migration history to date/, 'plan.md must keep the migration history.');
+
+assert.doesNotMatch(read('scripts/package.ps1'), /Compress-Archive/, 'Packaging must not use Compress-Archive (backslash entry names, rejects .xpi).');
+
+// Behavioural checks: run the real functions from source in an isolated context.
+function extractFunction(source, name) {
+  const start = source.indexOf(`function ${name}(`);
+  assert(start >= 0, `Function ${name} not found.`);
+  let depth = 0;
+  for (let i = source.indexOf('{', start); i < source.length; i++) {
+    if (source[i] === '{') depth++;
+    if (source[i] === '}' && --depth === 0) return source.slice(start, i + 1);
+  }
+  throw new Error(`Unterminated function ${name}.`);
+}
+const sandbox = { URL };
+vm.createContext(sandbox);
+vm.runInContext(
+  ['normalizeServiceNowBase', 'isServiceNowUrl', 'onlyStrings'].map((n) => extractFunction(background, n)).join('\n'),
+  sandbox
+);
+const { normalizeServiceNowBase, isServiceNowUrl, onlyStrings } = sandbox;
+assert.equal(normalizeServiceNowBase('https://example.service-now.com'), 'https://example.service-now.com');
+assert.equal(normalizeServiceNowBase('https://example.service-now.com/'), 'https://example.service-now.com');
+for (const bad of ['http://example.service-now.com', 'https://u:p@example.service-now.com', 'https://example.service-now.com/path', 'https://example.service-now.com/?a=1', 'https://example.service-now.com/#x', 'javascript:alert(1)', '', null, undefined]) {
+  assert.equal(normalizeServiceNowBase(bad), null, `URL must be rejected: ${bad}`);
+}
+assert.equal(isServiceNowUrl('https://example.service-now.com/now/nav/ui', 'https://example.service-now.com'), true);
+assert.equal(isServiceNowUrl('https://example.service-now.com.evil.test/', 'https://example.service-now.com'), false, 'Look-alike host must not match.');
+assert.equal(isServiceNowUrl('https://example.service-now.com@evil.test/', 'https://example.service-now.com'), false, 'Userinfo trick must not match.');
+assert.equal(isServiceNowUrl('not a url', 'https://example.service-now.com'), false);
+assert.deepEqual(Array.from(onlyStrings(['Acme', 7, null, '  ', { a: 1 }, 'Beta'])), ['Acme', 'Beta']);
 
 for (const target of ['chromium', 'firefox']) {
   const distManifest = JSON.parse(read(`dist/${target}/manifest.json`));

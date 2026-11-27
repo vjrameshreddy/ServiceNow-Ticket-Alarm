@@ -2,15 +2,15 @@
 
 A cross-browser Manifest V3 extension that watches a signed-in ServiceNow tab and raises a persistent alarm for incidents matching company, assignment-group, and incident-state filters.
 
-**Current version:** 1.8.2. See [RELEASE_NOTES.md](RELEASE_NOTES.md) for version history, assessment findings, and fixes.
+**Current version:** 1.8.3. See [RELEASE_NOTES.md](RELEASE_NOTES.md) for version history, assessment findings, and fixes.
 
 ## Browser support and packages
 
 | Browser | Support | Package / build directory | Audio approach |
 | --- | --- | --- | --- |
-| Google Chrome | Supported | `release/ServiceNow-Ticket-Alarm-1.6.0-chrome-edge.zip` / `dist/chromium` | Manifest V3 offscreen document |
+| Google Chrome | Supported | `release/ServiceNow-Ticket-Alarm-1.8.3-chrome-edge.zip` / `dist/chromium` | Manifest V3 offscreen document |
 | Microsoft Edge | Supported | Use the same Chromium package / `dist/chromium` | Manifest V3 offscreen document |
-| Mozilla Firefox | Supported with the included compatibility build | `release/ServiceNow-Ticket-Alarm-1.6.0-firefox.xpi` / `dist/firefox` | Persistent background-page audio fallback |
+| Mozilla Firefox | Supported with the included compatibility build | `release/ServiceNow-Ticket-Alarm-1.8.3-firefox.xpi` / `dist/firefox` | Persistent background-page audio fallback |
 
 ### Install a development build
 
@@ -46,7 +46,7 @@ npm run verify
 npm run package
 ```
 
-- `npm run verify` performs script syntax checks, builds both browser directories, and runs structural/security contract tests.
+- `npm run verify` performs script syntax checks, builds both browser directories, and runs structural/security contract tests, documentation/version synchronisation checks, and behavioural tests. `npm test` reads the generated `dist/` output, so build first (`npm run verify` does this in order).
 - `npm run package` rebuilds the extension and produces the Chrome/Edge ZIP and Firefox XPI under `release/`.
 
 
@@ -95,7 +95,7 @@ It uses browser extension storage instead:
 | local extension storage | `serviceNowBase`, `companies`, `groups`, `incidentState`, `pageRefreshMinutes`, `alarmHistory` | Persists in the local browser profile | No explicit migrations to date. New keys use safe defaults when absent. |
 | session extension storage | `alarm`, `acked`, `status` | Cleared when the browser closes | No migration required; this is ephemeral runtime state. |
 
-`alarmHistory` entries in version 1.5.0+ can include `descriptionTruncated`. Older entries remain compatible; the popup omits the truncation note if the field is absent.
+`alarmHistory` entries in version 1.5.0+ can include `descriptionTruncated`. Older entries remain compatible; the popup omits the truncation note if the field is absent. Since 1.8.3, non-string entries in `companies`/`groups` and non-object history entries are ignored when read; stored data is never rewritten by this check. No storage schema change occurred in 1.8.1 through 1.8.3.
 
 ## Security and data handling
 
@@ -104,6 +104,7 @@ It uses browser extension storage instead:
 - History retention is limited to 500 records and Descriptions are limited to 4,000 characters. A history-write error is logged but never stops the audible alert.
 - There are no third-party scripts, analytics, email/webhook integrations, or remote code loaders in this release.
 - Automatic page refresh can discard unsaved ServiceNow changes; use the dedicated monitoring tab approach above.
+- The latest assessment (1.8.3) found no critical or high-severity issues; see the Security & Vulnerability Assessment — Summary in [RELEASE_NOTES.md](RELEASE_NOTES.md).
 
 ## Limits
 
