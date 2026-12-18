@@ -4,83 +4,133 @@
     <meta charset="utf-8" />
     <title>ServiceNow Ticket Alarm</title>
     <style>
-      body { width: 340px; margin: 0; padding: 14px; font: 13px/1.5 "Segoe UI", system-ui, sans-serif; color: #161616; }
-      h1 { font-size: 14px; margin: 0 0 8px; }
-      #status { padding: 8px 10px; border-radius: 4px; background: #f4f4f4; margin-bottom: 10px; }
+      * { box-sizing: border-box; }
+      body { width: 500px; margin: 0; padding: 0; font: 13px/1.5 "Segoe UI", system-ui, sans-serif; color: #161616; overflow: hidden; }
+      /* Fixed header area: title + status + ring + tab bar */
+      .popup-header { padding: 8px 16px 0; }
+      h1 { font-size: 14px; margin: 0 0 4px; }
+      #status { padding: 5px 10px; border-radius: 4px; background: #f4f4f4; margin-bottom: 6px; font-size: 12px; }
       #status.ok { background: #defbe6; }
       #status.bad { background: #fff1f1; color: #a2191f; }
-      #ring { display: none; background: #da1e28; color: #fff; padding: 10px; border-radius: 4px; margin-bottom: 10px; }
-      #ring button { margin-top: 6px; width: 100%; padding: 8px; font-size: 14px; font-weight: 600; cursor: pointer; border: 0; border-radius: 4px; background: #fff; color: #da1e28; }
-      .row { display: flex; gap: 6px; }
-      input { flex: 1; padding: 6px; border: 1px solid #8d8d8d; border-radius: 4px; }
-      button.small { padding: 6px 10px; cursor: pointer; }
-      ul { list-style: none; margin: 8px 0; padding: 0; }
-      li { display: flex; justify-content: space-between; align-items: center; padding: 4px 8px; background: #edf5ff; border-radius: 4px; margin-bottom: 4px; }
+      #ring { display: none; background: #da1e28; color: #fff; padding: 8px 10px; border-radius: 4px; margin-bottom: 8px; }
+      #ring button { margin-top: 5px; width: 100%; padding: 7px; font-size: 13px; font-weight: 600; cursor: pointer; border: 0; border-radius: 4px; background: #fff; color: #da1e28; }
+      /* Tab bar */
+      .tab-bar { display: flex; border-bottom: 2px solid #e0e0e0; margin-bottom: 0; }
+      .tab-btn { flex: 1; padding: 5px 10px; background: none; border: none; border-bottom: 3px solid transparent; margin-bottom: -2px; cursor: pointer; font: 13px/1.5 "Segoe UI", system-ui, sans-serif; color: #525252; font-weight: 500; }
+      .tab-btn.active { color: #0043ce; border-bottom-color: #0043ce; font-weight: 600; }
+      /* Tab panels */
+      .tab-panel { display: none; }
+      .tab-panel.active { display: block; padding: 8px 16px 12px; }
+      /* Rows and inputs */
+      .row { display: flex; gap: 6px; align-items: center; margin-bottom: 2px; }
+      input { flex: 1; padding: 5px 6px; border: 1px solid #8d8d8d; border-radius: 4px; }
+      button.small { padding: 5px 9px; cursor: pointer; }
+      button.refresh-start { background: #24a148; color: #fff; border: none; border-radius: 4px; font-weight: 600; }
+      button.refresh-stop  { background: #da1e28; color: #fff; border: none; border-radius: 4px; font-weight: 600; }
+      #refreshStatus { font-size: 12px; color: #6f6f6f; }
+      .info-btn { border: 0; background: none; cursor: help; color: #0043ce; font-size: 13px; padding: 0 4px; }
+      ul { list-style: none; margin: 2px 0 4px; padding: 0; }
+      li { display: flex; justify-content: space-between; align-items: center; padding: 2px 8px; background: #edf5ff; border-radius: 4px; margin-bottom: 2px; }
       li button { border: 0; background: none; cursor: pointer; color: #a2191f; font-size: 15px; }
-      #historyList { max-height: 210px; overflow-y: auto; }
+      /* History tab */
+      .history-toolbar { display: flex; gap: 6px; align-items: center; margin-bottom: 8px; }
+      .history-toolbar button { padding: 5px 9px; border: 1px solid #8d8d8d; border-radius: 4px; background: #fff; cursor: pointer; font-size: 12px; }
+      .history-toolbar .export-csv-btn { background: #0043ce; color: #fff; border-color: #0043ce; }
+      .history-toolbar .export-json-btn { background: #393939; color: #fff; border-color: #393939; }
+      #historyCount { font-size: 12px; color: #6f6f6f; margin-left: auto; }
+      #historyList { max-height: 420px; overflow-y: auto; }
       #historyList li { display: block; background: #f4f4f4; }
       #historyList .history-meta { color: #525252; font-size: 11px; margin-top: 2px; }
-      #historyList .history-description { white-space: pre-wrap; margin-top: 4px; font-size: 12px; }
-      .muted { color: #6f6f6f; font-size: 12px; }
+      #historyList .history-description { white-space: pre-wrap; margin-top: 3px; font-size: 12px; }
+      .muted { color: #6f6f6f; font-size: 12px; margin-top: 3px; margin-bottom: 1px; }
     </style>
   </head>
   <body>
-    <h1>Ticket alarm</h1>
-    <div id="status">Loading...</div>
+    <div class="popup-header">
+      <h1>Ticket alarm</h1>
+      <div id="status">Loading...</div>
 
-    <div id="ring">
-      <div id="ringText"></div>
-      <button id="ackBtn">ACKNOWLEDGE</button>
+      <div id="ring">
+        <div id="ringText"></div>
+        <button id="ackBtn">ACKNOWLEDGE</button>
+      </div>
+
+      <!-- Tab bar -->
+      <div class="tab-bar">
+        <button class="tab-btn active" id="tabBtnSettings">⚙ Settings</button>
+        <button class="tab-btn" id="tabBtnHistory">🕐 History</button>
+      </div>
     </div>
 
-    <div class="muted">ServiceNow base URL (HTTPS only):</div>
-    <div class="row">
-      <input id="serviceNowUrlInput" type="url" placeholder="https://your-instance.service-now.com" autocomplete="url" disabled />
-      <button class="small" id="saveServiceNowUrlBtn">Edit URL</button>
-    </div>
-    <div class="muted">Click Edit URL before entering or changing an instance. Applying a new URL asks the browser to allow access to that ServiceNow instance.</div>
+    <!-- SETTINGS TAB -->
+    <div class="tab-panel active" id="tab-settings">
 
-    <div class="muted">Companies to watch (partial name matches):</div>
-    <div class="row">
-      <input id="companyInput" list="seen" placeholder="Company name" autocomplete="off" />
-      <button class="small" id="addBtn">Add</button>
-    </div>
-    <datalist id="seen"></datalist>
-    <ul id="list"></ul>
+      <div class="muted">ServiceNow base URL (HTTPS only):</div>
+      <div class="row">
+        <input id="serviceNowUrlInput" type="url" placeholder="https://your-instance.service-now.com" autocomplete="url" disabled />
+        <button class="small" id="saveServiceNowUrlBtn">Edit URL</button>
+      </div>
+      <div class="muted">Click Edit URL before entering or changing an instance. Applying a new URL asks the browser to allow access to that ServiceNow instance.</div>
 
-    <div class="muted">Incident state value to monitor (New is usually 1):</div>
-    <div class="row">
-      <input id="stateInput" inputmode="numeric" maxlength="10" placeholder="1" autocomplete="off" />
-      <button class="small" id="saveStateBtn">Save</button>
+      <div class="muted">Companies to watch (partial name matches):</div>
+      <div class="row">
+        <input id="companyInput" list="seen" placeholder="Company name" autocomplete="off" />
+        <button class="small" id="addBtn">Add</button>
+      </div>
+      <datalist id="seen"></datalist>
+      <ul id="list"></ul>
+
+      <div class="muted">Incident state values to monitor (comma-separated, e.g. 1, 2):
+        <button class="info-btn" id="stateInfoBtn" title="Enter one or more ServiceNow Incident State values separated by commas.&#10;&#10;Example: 1, 2, 3&#10;&#10;Common values (may vary by instance):&#10;1 = New&#10;2 = In Progress&#10;3 = On Hold&#10;4 = Awaiting User Info&#10;6 = Resolved&#10;7 = Closed&#10;8 = Canceled">ⓘ</button>
+      </div>
+      <div class="row">
+        <input id="stateInput" type="text" maxlength="60" placeholder="1" autocomplete="off" disabled />
+        <button class="small" id="saveStateBtn">Edit</button>
+      </div>
+
+      <div class="muted">Refresh interval in minutes (0 = disabled):</div>
+      <div class="row">
+        <input id="refreshInput" inputmode="numeric" maxlength="4" placeholder="30" autocomplete="off" disabled />
+        <button class="small" id="saveRefreshBtn">Edit</button>
+      </div>
+      <div class="muted">Automatic ServiceNow tab refresh:</div>
+      <div class="row">
+        <button class="small refresh-start" id="toggleRefreshBtn">Start</button>
+        <span id="refreshStatus">Stopped</span>
+      </div>
+      <div class="muted" id="refreshCountdown" role="status" aria-live="polite">Refresh countdown unavailable.</div>
+      <div class="muted"><strong>Best practice:</strong> use a dedicated ServiceNow tab for monitoring, and use a separate tab for ticket work. Refreshing the monitoring tab can discard unsaved changes.</div>
+
+      <div class="muted">Assignment groups (empty list = all groups):</div>
+      <div class="row">
+        <input id="groupInput" list="seenGroups" placeholder="Group name" autocomplete="off" />
+        <button class="small" id="addGroupBtn">Add</button>
+      </div>
+      <datalist id="seenGroups"></datalist>
+      <ul id="groupList"></ul>
+
+      <div class="row">
+        <button class="small" id="testBtn">Test alarm</button>
+        <button class="small" id="checkBtn">Check now</button>
+      </div>
+
     </div>
 
-    <div class="muted">Refresh the ServiceNow tab every N minutes (0 = disabled):</div>
-    <div class="row">
-      <input id="refreshInput" inputmode="numeric" maxlength="4" placeholder="0" autocomplete="off" />
-      <button class="small" id="saveRefreshBtn">Save</button>
-    </div>
-    <div class="muted" id="refreshCountdown" role="status" aria-live="polite">Refresh countdown unavailable.</div>
-    <div class="muted"><strong>Best practice:</strong> use a dedicated ServiceNow tab for monitoring, set refresh to <strong>30 minutes</strong>, and use a separate tab for ticket work. Refreshing the monitoring tab can discard unsaved changes.</div>
+    <!-- HISTORY TAB -->
+    <div class="tab-panel" id="tab-history">
 
-    <div class="muted">Assignment groups (empty list = all groups):</div>
-    <div class="row">
-      <input id="groupInput" list="seenGroups" placeholder="Group name" autocomplete="off" />
-      <button class="small" id="addGroupBtn">Add</button>
-    </div>
-    <datalist id="seenGroups"></datalist>
-    <ul id="groupList"></ul>
+      <div class="history-toolbar">
+        <button id="clearHistoryBtn">🗑 Clear</button>
+        <button class="export-csv-btn" id="exportCsvBtn">⬇ CSV</button>
+        <button class="export-json-btn" id="exportJsonBtn">⬇ JSON</button>
+        <span id="historyCount"></span>
+      </div>
 
-    <div class="row">
-      <button class="small" id="testBtn">Test alarm</button>
-      <button class="small" id="checkBtn">Check now</button>
+      <ul id="historyList"></ul>
+      <div class="muted" id="historyEmpty">No triggered tickets recorded yet.</div>
+
     </div>
 
-    <div class="muted" style="margin-top: 12px;">Triggered-ticket history (stored on this computer):</div>
-    <div class="row">
-      <button class="small" id="clearHistoryBtn">Clear history</button>
-    </div>
-    <ul id="historyList"></ul>
-    <div class="muted" id="historyEmpty">No triggered tickets recorded yet.</div>
     <script src="popup.js"></script>
   </body>
 </html>

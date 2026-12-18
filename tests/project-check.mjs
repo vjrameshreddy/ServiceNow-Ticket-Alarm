@@ -57,7 +57,8 @@ assert.match(popup, /Click Edit URL/, 'A missing URL must require explicit user 
 assert.match(background, /serviceNowBase\}\/\*/, 'Ticket requests must target the configured ServiceNow origin.');
 assert.match(popup, /chrome\.permissions\.request/, 'A new ServiceNow origin must be approved through a browser permission prompt.');
 assert.match(popupHtml, /id="serviceNowUrlInput"/, 'The popup must expose the configurable ServiceNow URL field.');
-assert.match(background, /incident_state=\$\{encodeURIComponent\(incidentState\)\}/, 'Incident-state queries must use the configured state safely.');
+assert.match(background, /incident_state=\$\{encodeURIComponent\(s\)\}/, 'Incident-state queries must encode each state value safely.');
+assert.match(background, /for \(const s of incidentStates\)/, 'Multiple incident states must each be encoded into the query.');
 assert.match(popupHtml, /id="refreshCountdown"/, 'The refresh countdown must be available in the popup.');
 assert.match(popup, /chrome\.alarms\.get\(REFRESH_ALARM\)/, 'Countdown must use Chrome alarm scheduling rather than a background timer.');
 assert.match(popup, /descriptionTruncated/, 'The popup must disclose a truncated stored description.');

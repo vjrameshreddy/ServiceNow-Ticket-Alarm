@@ -17,7 +17,7 @@ const FAILS_BEFORE_WARNING = 2;
 const MAX_NEW_TICKETS = 200;
 const MAX_HISTORY_ITEMS = 500;
 const MAX_HISTORY_DESCRIPTION_CHARS = 4000;
-const DEFAULT_INCIDENT_STATE = '1'; // ServiceNow's standard value for New
+const DEFAULT_INCIDENT_STATES = ['1']; // ServiceNow's standard value for New
 const DEFAULT_PAGE_REFRESH_MINUTES = 0; // 0 disables automatic page reloads
 let fallbackAudio = null;
 
@@ -81,20 +81,29 @@ function isServiceNowUrl(url, serviceNowBase) {
   }
 }
 
-async function getIncidentState() {
-  const { incidentState } = await chrome.storage.local.get('incidentState');
-  const state = String(incidentState ?? DEFAULT_INCIDENT_STATE).trim();
-  // ServiceNow state values are numeric. Ignore a corrupt saved value rather than putting it in a query.
-  return /^\d{1,10}$/.test(state) ? state : DEFAULT_INCIDENT_STATE;
+async function getIncidentStates() {
+  const { incidentStates, incidentState } = await chrome.storage.local.get(['incidentStates', 'incidentState']);
+  // Migrate legacy single-value key on first read.
+  if (Array.isArray(incidentStates)) {
+    const valid = incidentStates.filter(s => typeof s === 'string' && /^\d{1,10}$/.test(s.trim())).map(s => s.trim());
+    return valid.length > 0 ? valid : DEFAULT_INCIDENT_STATES;
+  }
+  const legacy = String(incidentState ?? '').trim();
+  if (/^\d{1,10}$/.test(legacy)) {
+    const migrated = [legacy];
+    await chrome.storage.local.set({ incidentStates: migrated });
+    return migrated;
+  }
+  return DEFAULT_INCIDENT_STATES;
 }
 
 async function getPageRefreshMinutes() {
-  const { pageRefreshMinutes } = await chrome.storage.local.get('pageRefreshMinutes');
+  const { pageRefreshMinutes, refreshActive } = await chrome.storage.local.get(['pageRefreshMinutes', 'refreshActive']);
   const value = String(pageRefreshMinutes ?? '').trim();
-  // 0 means disabled; reject a corrupt value rather than silently accepting a partial number.
-  return /^\d{1,4}$/.test(value) && Number(value) <= 1440
-    ? Number(value)
-    : DEFAULT_PAGE_REFRESH_MINUTES;
+  const minutes = /^\d{1,4}$/.test(value) && Number(value) <= 1440 ? Number(value) : DEFAULT_PAGE_REFRESH_MINUTES;
+  // refreshActive absent on a legacy install: treat a positive saved interval as still active.
+  if (refreshActive === false) return 0;
+  return minutes;
 }
 
 async function getAlarmState() {
@@ -127,10 +136,26 @@ async function restrictStorageAccess() {
 
 // ── fetching ─────────────────────────────────────────────────────────────────
 
-function buildUrl(serviceNowBase, incidentState) {
-  const query = `incident_state=${encodeURIComponent(incidentState)}^ORDERBYDESCopened_at`;
+function buildUrl(serviceNowBase, incidentStates, companies, groups) {
+  // ServiceNow encoded query has no parentheses. We expand the cartesian product of
+  // (state) x (company) x (group) into ^OR-joined blocks, each being a fully ANDed condition.
+  // e.g. state=1^companyLIKEfoo^groupLIKEbar^ORstate=1^companyLIKEbaz^groupLIKEbar^ORstate=3...
+  const companyList = companies.length > 0 ? companies : [''];
+  const groupList   = groups.length > 0    ? groups    : [''];
+  const blocks = [];
+  for (const s of incidentStates) {
+    for (const c of companyList) {
+      for (const g of groupList) {
+        let block = `incident_state=${encodeURIComponent(s)}`;
+        if (c) block += `^companyLIKE${encodeURIComponent(c)}`;
+        if (g) block += `^assignment_groupLIKE${encodeURIComponent(g)}`;
+        blocks.push(block);
+      }
+    }
+  }
+  const query = blocks.join('^OR') + '^ORDERBYDESCopened_at';
   const fields = 'number,short_description,description,priority,company,u_custom_name,assignment_group';
-  return `${serviceNowBase}/api/now/table/incident?sysparm_query=${encodeURIComponent(query)}` +
+  return `${serviceNowBase}/api/now/table/incident?sysparm_query=${query}` +
     `&sysparm_limit=${MAX_NEW_TICKETS}&sysparm_display_value=true&sysparm_fields=${fields}`;
 }
 
@@ -237,8 +262,8 @@ async function requestJson(url, serviceNowBase) {
   catch (_) { throw new Error('Unexpected response from ServiceNow.'); }
 }
 
-async function fetchIncidentsInMonitoredState(serviceNowBase, incidentState) {
-  const json = await requestJson(buildUrl(serviceNowBase, incidentState), serviceNowBase);
+async function fetchIncidentsInMonitoredState(serviceNowBase, incidentStates, companies, groups) {
+  const json = await requestJson(buildUrl(serviceNowBase, incidentStates, companies, groups), serviceNowBase);
   return (json.result || []).map(i => ({
     number: formatVal(i.number),
     title: formatVal(i.short_description),
@@ -316,13 +341,13 @@ async function recordTriggeredTickets(tickets, previousTicketNumbers) {
     if (newlyTriggered.length === 0) return;
 
     const triggeredAt = Date.now();
-    const incidentState = await getIncidentState();
+    const incidentStates = await getIncidentStates();
     const { alarmHistory } = await chrome.storage.local.get('alarmHistory');
     const entries = newlyTriggered.map(ticket => {
       const description = String(ticket.description || '');
       return {
         triggeredAt,
-        incidentState,
+        incidentState: incidentStates.join(','),
         number: ticket.number,
         title: ticket.title,
         description: description.slice(0, MAX_HISTORY_DESCRIPTION_CHARS),
@@ -406,10 +431,11 @@ async function poll() {
     return;
   }
 
-  const incidentState = await getIncidentState();
+  const incidentStates = await getIncidentStates();
+  const groups = await getGroups();
   let incidents;
   try {
-    incidents = await fetchIncidentsInMonitoredState(serviceNowBase, incidentState);
+    incidents = await fetchIncidentsInMonitoredState(serviceNowBase, incidentStates, companies, groups);
   } catch (err) {
     const prev = await getStatus();
     const failCount = (prev.failCount || 0) + 1;
@@ -430,13 +456,14 @@ async function poll() {
   const prevStatus = await getStatus();
   if (prevStatus.healthNotified) chrome.notifications.clear(HEALTH_NOTIFICATION_ID);
 
+  // Server-side query already filters by company and group via LIKE conditions.
+  // Client-side pass keeps the same substring logic as a safety net for display_value quirks.
   const wanted = companies.map(c => c.toLowerCase());
-  const wantedGroups = (await getGroups()).map(g => g.toLowerCase());
+  const wantedGroups = groups.map(g => g.toLowerCase());
   const matching = incidents.filter(t =>
     t.company && wanted.some(c => t.company.toLowerCase().includes(c)) &&
     (wantedGroups.length === 0 || (t.group && wantedGroups.some(g => t.group.toLowerCase().includes(g))))
   );
-
   // Forget acknowledgements for tickets that are no longer in the monitored state,
   // so a ticket that leaves and later returns to that state rings again.
   const { acked } = await chrome.storage.session.get('acked');
@@ -452,7 +479,7 @@ async function poll() {
     error: '',
     failCount: 0,
     healthNotified: false,
-    incidentState,
+    incidentStates,
     serviceNowBase,
     newCount: incidents.length,
     matchCount: matching.length,
@@ -461,9 +488,10 @@ async function poll() {
   });
 
   const state = await getAlarmState();
-  if (pending.length > 0) {
+  const refreshRunning = await getPageRefreshMinutes() > 0;
+  if (pending.length > 0 && refreshRunning) {
     await startAlarm(pending, false);
-  } else if (state.ringing && !state.test) {
+  } else if (state.ringing && !state.test && pending.length === 0) {
     // Every ticket left the monitored state: nothing left to acknowledge.
     await ack();
   } else {
@@ -522,8 +550,8 @@ ensureRefreshAlarm();
 // Poll right away when filters change, and recreate the reload schedule when its setting changes.
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area !== 'local') return;
-  if (changes.pageRefreshMinutes) ensureRefreshAlarm();
-  if (changes.companies || changes.groups || changes.incidentState || changes.serviceNowBase) serial(poll);
+  if (changes.pageRefreshMinutes || changes.refreshActive) ensureRefreshAlarm();
+  if (changes.companies || changes.groups || changes.incidentStates || changes.serviceNowBase) serial(poll);
 });
 
 // Refreshes can finish between regular one-minute polls. Check immediately once the page is ready.
