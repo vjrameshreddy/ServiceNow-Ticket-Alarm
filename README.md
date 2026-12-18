@@ -2,15 +2,15 @@
 
 A cross-browser Manifest V3 extension that watches a signed-in ServiceNow tab and raises a persistent alarm for incidents matching company, assignment-group, and incident-state filters.
 
-**Current version:** 1.8.4. See [RELEASE_NOTES.md](RELEASE_NOTES.md) for version history, assessment findings, and fixes.
+**Current version:** 1.9.0. See [RELEASE_NOTES.md](RELEASE_NOTES.md) for version history, assessment findings, and fixes.
 
 ## Browser support and packages
 
 | Browser | Support | Package / build directory | Audio approach |
 | --- | --- | --- | --- |
-| Google Chrome | Supported | `release/ServiceNow-Ticket-Alarm-1.8.4-chrome-edge.zip` / `dist/chromium` | Manifest V3 offscreen document |
+| Google Chrome | Supported | `release/ServiceNow-Ticket-Alarm-1.9.0-chrome-edge.zip` / `dist/chromium` | Manifest V3 offscreen document |
 | Microsoft Edge | Supported | Use the same Chromium package / `dist/chromium` | Manifest V3 offscreen document |
-| Mozilla Firefox | Supported with the included compatibility build | `release/ServiceNow-Ticket-Alarm-1.8.4-firefox.xpi` / `dist/firefox` | Persistent background-page audio fallback |
+| Mozilla Firefox | Supported with the included compatibility build | `release/ServiceNow-Ticket-Alarm-1.9.0-firefox.xpi` / `dist/firefox` | Persistent background-page audio fallback |
 
 ### Install a development build
 
@@ -62,7 +62,7 @@ npm run generate-publishing-guide
 
 ## How it works
 
-- The background code polls once per minute using the existing logged-in ServiceNow tab. The ServiceNow base URL has no preset value: click **Edit URL**, enter your HTTPS instance origin, then choose **Apply URL**. Applying the URL asks for an explicit browser permission for that origin. It requests incidents in the configured numeric `incident_state` (default `1`, normally New).
+- The background code polls once per minute using the existing logged-in ServiceNow tab. The ServiceNow base URL has no preset value: click **Edit URL**, enter your HTTPS instance origin, then choose **Apply URL**. Applying the URL asks for an explicit browser permission for that origin. It requests incidents in one or more configured numeric `incident_state` values (default `1`, normally New).
 - A ticket must match a configured company **and** assignment group. Matching is case-insensitive and partial. The default group is **Application Visibility Segmentation**; an empty group list matches all groups.
 - A matching unacknowledged ticket starts a looping synthesized siren, shows a sticky notification, and displays the number of active alarms on the extension badge.
 - **Acknowledge** stops the alarm and suppresses the same ticket while it remains in the monitored state. A different matching ticket, or a ticket that leaves and later returns to the monitored state, can alert again.
@@ -75,10 +75,10 @@ npm run generate-publishing-guide
 | --- | --- | --- |
 | ServiceNow base URL | Not configured | HTTPS origin only. Click **Edit URL** before entering a value; **Apply URL** prompts for access to that specific instance. |
 | Companies | None | At least one company is required. Partial, case-insensitive matches are used. |
-| Incident state | `1` | Enter the numeric state value used by your ServiceNow instance. |
+| Incident states | `1` | One or more numeric state values. Add multiple states to monitor (e.g. `1` for New, `2` for In Progress). |
 | Assignment groups | `Application Visibility Segmentation` | Remove all groups to monitor every assignment group. |
-| Page refresh | `0` (off) | Accepts whole minutes from `1` to `1440` when enabled. |
-| Alarm history | 500 records maximum | A stored Description is capped at 4,000 characters per record. |
+| Page refresh | `0` (off) | Use the Start/Stop toggle to enable. Accepts whole minutes from `1` to `1440` when enabled. |
+| Alarm history | 500 records maximum | A stored Description is capped at 4,000 characters per record. Searchable; exportable as CSV or JSON. |
 
 ### Page refresh best practice
 
@@ -98,10 +98,10 @@ It uses browser extension storage instead:
 
 | Storage area | Keys | Lifetime | Migration status |
 | --- | --- | --- | --- |
-| local extension storage | `serviceNowBase`, `companies`, `groups`, `incidentState`, `pageRefreshMinutes`, `alarmHistory` | Persists in the local browser profile | No explicit migrations to date. New keys use safe defaults when absent. |
+| local extension storage | `serviceNowBase`, `companies`, `groups`, `incidentStates` (replaces `incidentState`), `pageRefreshMinutes`, `refreshActive`, `alarmHistory` | Persists in the local browser profile | `incidentState` → `incidentStates` migration on first read in 1.9.0. `refreshActive` added in 1.9.0; absent = infer from interval. |
 | session extension storage | `alarm`, `acked`, `status` | Cleared when the browser closes | No migration required; this is ephemeral runtime state. |
 
-`alarmHistory` entries in version 1.5.0+ can include `descriptionTruncated`. Older entries remain compatible; the popup omits the truncation note if the field is absent. Since 1.8.3, non-string entries in `companies`/`groups` and non-object history entries are ignored when read; stored data is never rewritten by this check. No storage schema change occurred in 1.8.1 through 1.8.3.
+`alarmHistory` entries in version 1.5.0+ can include `descriptionTruncated`. Older entries remain compatible; the popup omits the truncation note if the field is absent. Since 1.8.3, non-string entries in `companies`/`groups` and non-object history entries are ignored when read; stored data is never rewritten by this check. In 1.9.0, `incidentState` (single string) is superseded by `incidentStates` (array); on first read the old key is migrated automatically. `refreshActive` (boolean) is a new key; when absent, the legacy behavior of inferring active state from `pageRefreshMinutes > 0` is preserved.
 
 ## Security and data handling
 
@@ -110,7 +110,7 @@ It uses browser extension storage instead:
 - History retention is limited to 500 records and Descriptions are limited to 4,000 characters. A history-write error is logged but never stops the audible alert.
 - There are no third-party scripts, analytics, email/webhook integrations, or remote code loaders in this release.
 - Automatic page refresh can discard unsaved ServiceNow changes; use the dedicated monitoring tab approach above.
-- The latest assessment (1.8.3, with availability fixes in 1.8.4) found no critical or high-severity issues; see the Security & Vulnerability Assessment — Summary in [RELEASE_NOTES.md](RELEASE_NOTES.md).
+- The latest assessment (1.8.3, with availability fixes in 1.8.4 and feature additions in 1.9.0) found no critical or high-severity issues; see the Security & Vulnerability Assessment — Summary in [RELEASE_NOTES.md](RELEASE_NOTES.md).
 
 ## Limits
 

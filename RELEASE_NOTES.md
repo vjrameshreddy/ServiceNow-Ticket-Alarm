@@ -10,6 +10,41 @@ This project uses **Semantic Versioning**:
 
 Both source browser manifest versions and the `package.json` version must always match.
 
+## 1.9.0 — 2026-12-18
+
+MINOR release: multi-state monitoring, Start/Stop refresh toggle, tabbed popup UI with History tab, CSV/JSON export, client-side search, expandable history cards with external links, and server-side company/group filtering.
+
+### Features added or modified
+
+- **Multi-state monitoring** — incident states field now accepts any number of numeric values (chip UI). The ServiceNow query uses `^OR`-joined equality blocks so each state is matched exactly; server-side `companyLIKE` and `assignment_groupLIKE` conditions are repeated per state to prevent the 200-item cap from being split unevenly.
+- **Start/Stop toggle** — polling and alarms are now gated on a `refreshActive` boolean. Users can stop monitoring without clearing configuration. Legacy installs infer active state from `pageRefreshMinutes > 0`.
+- **Tabbed popup** — Settings and History panels via a pill tab bar.
+- **History tab** — expandable cards with priority badge, company, group, state, and trigger time; inline external link opens the ticket in the ServiceNow tab. Client-side text search filters cards live. Count badge on tab button.
+- **CSV / JSON export** — history can be exported from the History tab toolbar.
+- **Info bar** — monitoring pill shows current state and last-checked time above the tab bar.
+- **Visual redesign** — IBM Carbon design tokens, iOS-style toggle, chip tags for state/company/group lists.
+- Server-side `LIKE` filtering for company and assignment group pushed into each state block of the query to avoid the global 200-item limit swallowing results before client-side filtering.
+
+### Security findings, vulnerabilities, and fixes
+
+| ID | Finding | Severity | Fix | Verification |
+| --- | --- | --- | --- | --- |
+| — | No new security issues found in this release. All existing controls remain unchanged. | — | — | — |
+
+No critical or high-severity vulnerabilities were found. No permission, host-access, or storage-access change was made.
+
+### Database updates and migrations
+
+- `incidentState` (single numeric string) is superseded by `incidentStates` (`string[]`). On first read by `getIncidentStates()` the old key is read, validated, written to the new key, and the new key is used going forward. The old key remains in storage but is never written again. No data is lost; existing state monitoring is preserved.
+- `refreshActive` (boolean) is a new local storage key controlling the on/off state of polling. Absent on existing installs; legacy behavior (infer from `pageRefreshMinutes > 0`) is preserved automatically.
+- No other schema changes. `alarmHistory`, `companies`, `groups`, `serviceNowBase`, `pageRefreshMinutes` are unchanged.
+
+### Tests and verification
+
+- Contract test updated: `incident_state=${encodeURIComponent(s)}` and `for (const s of incidentStates)` assert multi-state query pattern.
+- Existing behavioral tests for `normalizeServiceNowBase`, `isServiceNowUrl`, `onlyStrings`, `ensureRefreshAlarm`, `isDiscardedTab`, and `withTimeout` remain passing.
+- Verified with `npm run verify` and `npm run package`.
+
 ## 1.8.4 publishing-preparation update — 2026-11-27
 
 ### Marketplace preparation

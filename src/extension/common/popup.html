@@ -4,132 +4,268 @@
     <meta charset="utf-8" />
     <title>ServiceNow Ticket Alarm</title>
     <style>
-      * { box-sizing: border-box; }
-      body { width: 500px; margin: 0; padding: 0; font: 13px/1.5 "Segoe UI", system-ui, sans-serif; color: #161616; overflow: hidden; }
-      /* Fixed header area: title + status + ring + tab bar */
-      .popup-header { padding: 8px 16px 0; }
-      h1 { font-size: 14px; margin: 0 0 4px; }
-      #status { padding: 5px 10px; border-radius: 4px; background: #f4f4f4; margin-bottom: 6px; font-size: 12px; }
-      #status.ok { background: #defbe6; }
-      #status.bad { background: #fff1f1; color: #a2191f; }
-      #ring { display: none; background: #da1e28; color: #fff; padding: 8px 10px; border-radius: 4px; margin-bottom: 8px; }
+      /* ── Reset & base ─────────────────────────────────────────────────────── */
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+      body { width: 500px; max-height: 600px; font: 13px/1.4 "Segoe UI", system-ui, sans-serif; color: #161616; background: #fff; overflow: hidden; }
+
+      /* ── App header ───────────────────────────────────────────────────────── */
+      .app-header { display: flex; align-items: center; gap: 8px; padding: 7px 14px 0; }
+      .app-header h1 { font-size: 15px; font-weight: 700; flex: 1; display: flex; align-items: center; gap: 6px; }
+      .pill-status { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 999px; font-size: 11px; font-weight: 600; background: #defbe6; color: #0e6027; border: 1px solid #a7f0ba; white-space: nowrap; }
+      .pill-status.bad { background: #fff1f1; color: #a2191f; border-color: #ffb3b8; }
+      .pill-status .dot { width: 7px; height: 7px; border-radius: 50%; background: #24a148; }
+      .pill-status.bad .dot { background: #da1e28; }
+      .btn-icon { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border: 1px solid #c6c6c6; border-radius: 4px; background: #fff; cursor: pointer; font-size: 12px; color: #161616; white-space: nowrap; }
+      .btn-icon:hover { background: #f4f4f4; }
+
+      /* ── Info bar ─────────────────────────────────────────────────────────── */
+      .info-bar { display: flex; align-items: center; gap: 8px; padding: 3px 14px 4px; font-size: 11px; color: #525252; border-bottom: 1px solid #e0e0e0; }
+      .info-bar-text { flex: 1; }
+      .progress-wrap { width: 60px; height: 5px; background: #e0e0e0; border-radius: 3px; flex-shrink: 0; }
+      .progress-bar { height: 100%; background: #0043ce; border-radius: 3px; width: 60%; transition: width 1s linear; }
+
+      /* ── Alarm ring banner ────────────────────────────────────────────────── */
+      #ring { display: none; background: #da1e28; color: #fff; padding: 8px 14px; }
       #ring button { margin-top: 5px; width: 100%; padding: 7px; font-size: 13px; font-weight: 600; cursor: pointer; border: 0; border-radius: 4px; background: #fff; color: #da1e28; }
-      /* Tab bar */
-      .tab-bar { display: flex; border-bottom: 2px solid #e0e0e0; margin-bottom: 0; }
-      .tab-btn { flex: 1; padding: 5px 10px; background: none; border: none; border-bottom: 3px solid transparent; margin-bottom: -2px; cursor: pointer; font: 13px/1.5 "Segoe UI", system-ui, sans-serif; color: #525252; font-weight: 500; }
-      .tab-btn.active { color: #0043ce; border-bottom-color: #0043ce; font-weight: 600; }
-      /* Tab panels */
+
+      /* ── Pill tab bar ─────────────────────────────────────────────────────── */
+      .tab-bar { display: flex; gap: 4px; padding: 5px 14px 0; background: #f4f4f4; border-bottom: 1px solid #e0e0e0; }
+      .tab-btn { flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 5px 12px; border: 1px solid transparent; border-radius: 6px 6px 0 0; background: transparent; cursor: pointer; font: 13px/1.4 "Segoe UI", system-ui, sans-serif; color: #525252; font-weight: 500; }
+      .tab-btn.active { background: #fff; border-color: #e0e0e0; border-bottom-color: #fff; color: #0043ce; font-weight: 600; margin-bottom: -1px; }
+      .tab-badge { display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: #0043ce; color: #fff; font-size: 10px; font-weight: 700; }
+      .tab-btn:not(.active) .tab-badge { background: #8d8d8d; }
+
+      /* ── Tab panels ───────────────────────────────────────────────────────── */
       .tab-panel { display: none; }
-      .tab-panel.active { display: block; padding: 8px 16px 12px; }
-      /* Rows and inputs */
-      .row { display: flex; gap: 6px; align-items: center; margin-bottom: 2px; }
-      input { flex: 1; padding: 5px 6px; border: 1px solid #8d8d8d; border-radius: 4px; }
-      button.small { padding: 5px 9px; cursor: pointer; }
-      button.refresh-start { background: #24a148; color: #fff; border: none; border-radius: 4px; font-weight: 600; }
-      button.refresh-stop  { background: #da1e28; color: #fff; border: none; border-radius: 4px; font-weight: 600; }
-      #refreshStatus { font-size: 12px; color: #6f6f6f; }
-      .info-btn { border: 0; background: none; cursor: help; color: #0043ce; font-size: 13px; padding: 0 4px; }
-      ul { list-style: none; margin: 2px 0 4px; padding: 0; }
-      li { display: flex; justify-content: space-between; align-items: center; padding: 2px 8px; background: #edf5ff; border-radius: 4px; margin-bottom: 2px; }
-      li button { border: 0; background: none; cursor: pointer; color: #a2191f; font-size: 15px; }
-      /* History tab */
-      .history-toolbar { display: flex; gap: 6px; align-items: center; margin-bottom: 8px; }
-      .history-toolbar button { padding: 5px 9px; border: 1px solid #8d8d8d; border-radius: 4px; background: #fff; cursor: pointer; font-size: 12px; }
-      .history-toolbar .export-csv-btn { background: #0043ce; color: #fff; border-color: #0043ce; }
-      .history-toolbar .export-json-btn { background: #393939; color: #fff; border-color: #393939; }
-      #historyCount { font-size: 12px; color: #6f6f6f; margin-left: auto; }
-      #historyList { max-height: 420px; overflow-y: auto; }
-      #historyList li { display: block; background: #f4f4f4; }
-      #historyList .history-meta { color: #525252; font-size: 11px; margin-top: 2px; }
-      #historyList .history-description { white-space: pre-wrap; margin-top: 3px; font-size: 12px; }
-      .muted { color: #6f6f6f; font-size: 12px; margin-top: 3px; margin-bottom: 1px; }
+      .tab-panel.active { display: block; }
+
+      /* ── Settings tab ─────────────────────────────────────────────────────── */
+      #tab-settings { padding: 0 0 6px; }
+      .settings-section { margin: 0; padding: 7px 14px 3px; border-bottom: 1px solid #f0f0f0; }
+      .settings-section:last-of-type { border-bottom: none; }
+      .section-title { font-size: 10px; font-weight: 700; letter-spacing: 0.08em; color: #8d8d8d; text-transform: uppercase; margin-bottom: 5px; }
+      .field-label { font-size: 12px; color: #525252; margin-bottom: 2px; }
+      .field-row { display: flex; gap: 6px; align-items: center; margin-bottom: 4px; }
+      .field-row input { flex: 1; padding: 5px 8px; border: 1px solid #c6c6c6; border-radius: 4px; font-size: 12px; background: #f4f4f4; color: #525252; }
+      .field-row input:not([disabled]) { background: #fff; color: #161616; border-color: #0043ce; }
+      .btn-sm { padding: 5px 12px; border: 1px solid #c6c6c6; border-radius: 4px; background: #fff; cursor: pointer; font-size: 12px; color: #161616; white-space: nowrap; }
+      .btn-sm:hover { background: #f4f4f4; }
+      .btn-primary-sm { background: #0043ce; color: #fff; border-color: #0043ce; }
+      .btn-primary-sm:hover { background: #0035a8; }
+      .input-prefix { display: flex; align-items: center; flex: 1; border: 1px solid #c6c6c6; border-radius: 4px; background: #f4f4f4; overflow: hidden; }
+      .input-prefix:focus-within { border-color: #0043ce; background: #fff; }
+      .input-prefix-icon { padding: 0 7px; color: #8d8d8d; font-size: 13px; flex-shrink: 0; }
+      .input-prefix input { flex: 1; border: none; background: transparent; padding: 5px 6px 5px 0; font-size: 12px; color: #525252; outline: none; }
+      .input-prefix input:not([disabled]) { color: #161616; }
+
+      /* Two-column sub-row */
+      .two-col { display: flex; gap: 12px; align-items: flex-start; }
+      .two-col > div { flex: 1; }
+
+      /* iOS toggle */
+      .toggle-wrap { display: flex; align-items: center; gap: 8px; margin-top: 2px; }
+      .toggle { position: relative; width: 36px; height: 20px; flex-shrink: 0; }
+      .toggle input { opacity: 0; width: 0; height: 0; }
+      .toggle-track { position: absolute; inset: 0; background: #c6c6c6; border-radius: 999px; cursor: pointer; transition: background 0.2s; }
+      .toggle input:checked + .toggle-track { background: #0043ce; }
+      .toggle-thumb { position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; background: #fff; border-radius: 50%; pointer-events: none; transition: left 0.2s; box-shadow: 0 1px 3px rgba(0,0,0,0.3); }
+      .toggle input:checked ~ .toggle-thumb { left: 18px; }
+      .toggle-label { font-size: 12px; color: #525252; }
+
+      /* Chip tags */
+      .chip-row { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0 6px; }
+      .chip { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px 2px 10px; border-radius: 999px; font-size: 11px; font-weight: 500; background: #e0e8ff; color: #0043ce; border: 1px solid #a6c8ff; }
+      .chip-remove { border: none; background: none; cursor: pointer; color: #0043ce; font-size: 13px; line-height: 1; padding: 0; display: flex; align-items: center; }
+      .chip-remove:hover { color: #a2191f; }
+
+      /* State chips — colored per state category */
+      .state-chip { background: #e8daff; color: #6929c4; border-color: #d4bbff; }
+      .state-chip .chip-remove { color: #6929c4; }
+
+      /* Incident state selector row */
+      .state-add-row { display: flex; gap: 6px; align-items: center; margin-bottom: 4px; }
+      .state-add-row input { width: 70px; padding: 4px 8px; border: 1px solid #c6c6c6; border-radius: 4px; font-size: 12px; }
+
+      /* Info icon button */
+      .info-btn { border: 0; background: none; cursor: help; color: #0043ce; font-size: 13px; padding: 0 2px; vertical-align: middle; }
+
+      /* Refresh countdown */
+      #refreshCountdown { font-size: 11px; color: #6f6f6f; margin-top: 2px; }
+
+      /* Bottom action bar */
+      .action-bar { display: flex; gap: 8px; padding: 7px 14px 3px; border-top: 1px solid #e0e0e0; margin-top: 2px; }
+      .btn-action-primary { flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 8px; background: #0043ce; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 13px; font-weight: 600; }
+      .btn-action-primary:hover { background: #0035a8; }
+      .btn-action-secondary { flex: 1; padding: 8px; background: #fff; color: #161616; border: 1px solid #c6c6c6; border-radius: 4px; cursor: pointer; font-size: 13px; font-weight: 500; }
+      .btn-action-secondary:hover { background: #f4f4f4; }
+      .footer-note { text-align: center; font-size: 10px; color: #a8a8a8; padding: 2px 0 4px; }
+
+      /* ── History tab ──────────────────────────────────────────────────────── */
+      #tab-history { padding: 10px 14px 12px; }
+      .history-toolbar { display: flex; gap: 6px; align-items: center; margin-bottom: 10px; }
+      .history-toolbar .btn-sm { font-size: 11px; padding: 4px 10px; }
+      .history-toolbar .btn-export-csv { background: #0043ce; color: #fff; border-color: #0043ce; }
+      .history-toolbar .btn-export-json { background: #393939; color: #fff; border-color: #393939; }
+      .search-wrap { margin-left: auto; position: relative; }
+      .search-wrap input { padding: 4px 8px 4px 26px; border: 1px solid #c6c6c6; border-radius: 4px; font-size: 11px; width: 130px; }
+      .search-icon { position: absolute; left: 7px; top: 50%; transform: translateY(-50%); font-size: 11px; color: #8d8d8d; pointer-events: none; }
+
+      /* History cards */
+      #historyList { max-height: 380px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
+      .h-card { border: 1px solid #e0e0e0; border-radius: 6px; background: #fff; }
+      .h-card-head { display: flex; align-items: flex-start; gap: 8px; padding: 8px 10px 6px; }
+      .h-card-num { font-size: 13px; font-weight: 700; color: #0043ce; display: flex; align-items: center; gap: 4px; }
+      .h-ext-link { border: none; background: none; cursor: pointer; color: #0043ce; font-size: 11px; padding: 0; }
+      .h-ext-link:hover { color: #0035a8; }
+      .h-priority { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 700; white-space: nowrap; }
+      .p1 { background: #fff1f1; color: #a2191f; }
+      .p2 { background: #fff8e1; color: #b45309; }
+      .p3 { background: #fff3cd; color: #92400e; }
+      .p4 { background: #e8daff; color: #6929c4; }
+      .p-other { background: #f4f4f4; color: #525252; }
+      .h-time { margin-left: auto; font-size: 10px; color: #8d8d8d; white-space: nowrap; }
+      .h-title { font-size: 12px; color: #161616; padding: 0 10px 6px; }
+      .h-tags { display: flex; flex-wrap: wrap; gap: 4px; padding: 0 10px 6px; }
+      .h-tag { display: inline-flex; padding: 1px 7px; border-radius: 999px; background: #f4f4f4; border: 1px solid #e0e0e0; font-size: 10px; color: #525252; }
+      .h-desc { padding: 6px 10px; background: #f9f9f9; border-top: 1px solid #f0f0f0; font-size: 11px; color: #393939; white-space: pre-wrap; }
+      .h-card .h-expand-btn { width: 100%; padding: 5px 10px; background: #f4f4f4; border: none; border-top: 2px solid #e0e0e0; border-radius: 0 0 6px 6px; cursor: pointer; font: 11px/1.5 "Segoe UI", system-ui, sans-serif; color: #0043ce; text-align: left; display: block; }
+      .h-card .h-expand-btn:hover { background: #e8e8e8; color: #0035a8; }
+      .h-expanded-content { display: none; padding: 6px 10px; background: #f9f9f9; border-top: 1px solid #f0f0f0; font-size: 11px; color: #393939; white-space: pre-wrap; }
+      .h-card.expanded .h-expanded-content { display: block; }
+      .h-card.expanded .h-expand-btn { background: #e8e8e8; }
+
+      #historyEmpty { text-align: center; padding: 24px 0; font-size: 12px; color: #8d8d8d; }
+      #historyCount { font-size: 11px; color: #8d8d8d; white-space: nowrap; }
     </style>
   </head>
   <body>
-    <div class="popup-header">
-      <h1>Ticket alarm</h1>
-      <div id="status">Loading...</div>
 
-      <div id="ring">
-        <div id="ringText"></div>
-        <button id="ackBtn">ACKNOWLEDGE</button>
-      </div>
-
-      <!-- Tab bar -->
-      <div class="tab-bar">
-        <button class="tab-btn active" id="tabBtnSettings">⚙ Settings</button>
-        <button class="tab-btn" id="tabBtnHistory">🕐 History</button>
-      </div>
+    <!-- App header -->
+    <div class="app-header">
+      <h1><span>🔔</span> Ticket Alarm</h1>
+      <span id="monitoringPill" class="pill-status"><span class="dot"></span><span id="monitoringPillText">Loading</span></span>
+      <button class="btn-icon" id="checkBtn">↻ Check Now</button>
     </div>
 
-    <!-- SETTINGS TAB -->
+    <!-- Info bar -->
+    <div class="info-bar">
+      <span class="info-bar-text" id="infoBarText">Loading...</span>
+      <div class="progress-wrap"><div class="progress-bar" id="progressBar"></div></div>
+    </div>
+
+    <!-- Alarm banner -->
+    <div id="ring">
+      <div id="ringText"></div>
+      <button id="ackBtn">ACKNOWLEDGE</button>
+    </div>
+
+    <!-- Tab bar -->
+    <div class="tab-bar">
+      <button class="tab-btn active" id="tabBtnSettings">⚙ Settings</button>
+      <button class="tab-btn" id="tabBtnHistory">🕐 History <span class="tab-badge" id="historyBadge" style="display:none">0</span></button>
+    </div>
+
+    <!-- ── SETTINGS TAB ──────────────────────────────────────────────────── -->
     <div class="tab-panel active" id="tab-settings">
 
-      <div class="muted">ServiceNow base URL (HTTPS only):</div>
-      <div class="row">
-        <input id="serviceNowUrlInput" type="url" placeholder="https://your-instance.service-now.com" autocomplete="url" disabled />
-        <button class="small" id="saveServiceNowUrlBtn">Edit URL</button>
-      </div>
-      <div class="muted">Click Edit URL before entering or changing an instance. Applying a new URL asks the browser to allow access to that ServiceNow instance.</div>
+      <!-- Section: Instance & Polling -->
+      <div class="settings-section">
+        <div class="section-title">Instance &amp; Polling</div>
 
-      <div class="muted">Companies to watch (partial name matches):</div>
-      <div class="row">
-        <input id="companyInput" list="seen" placeholder="Company name" autocomplete="off" />
-        <button class="small" id="addBtn">Add</button>
-      </div>
-      <datalist id="seen"></datalist>
-      <ul id="list"></ul>
+        <div class="field-label">ServiceNow Base URL (HTTPS only)</div>
+        <div class="field-row">
+          <div class="input-prefix">
+            <span class="input-prefix-icon">🔒</span>
+            <input id="serviceNowUrlInput" type="url" placeholder="https://your-instance.service-now.com" autocomplete="url" disabled />
+          </div>
+          <button class="btn-sm" id="saveServiceNowUrlBtn">Edit URL</button>
+        </div>
 
-      <div class="muted">Incident state values to monitor (comma-separated, e.g. 1, 2):
-        <button class="info-btn" id="stateInfoBtn" title="Enter one or more ServiceNow Incident State values separated by commas.&#10;&#10;Example: 1, 2, 3&#10;&#10;Common values (may vary by instance):&#10;1 = New&#10;2 = In Progress&#10;3 = On Hold&#10;4 = Awaiting User Info&#10;6 = Resolved&#10;7 = Closed&#10;8 = Canceled">ⓘ</button>
-      </div>
-      <div class="row">
-        <input id="stateInput" type="text" maxlength="60" placeholder="1" autocomplete="off" disabled />
-        <button class="small" id="saveStateBtn">Edit</button>
+        <div class="two-col">
+          <div>
+            <div class="field-label">Refresh Interval</div>
+            <div class="field-row">
+              <input id="refreshInput" inputmode="numeric" maxlength="4" placeholder="30" autocomplete="off" disabled style="width:80px;flex:none;" />
+              <span style="font-size:12px;color:#525252;">min</span>
+              <button class="btn-sm" id="saveRefreshBtn">Edit</button>
+            </div>
+          </div>
+          <div>
+            <div class="field-label">Auto Tab Refresh <button class="info-btn" id="stateInfoBtn" title="When ON, the extension automatically reloads the ServiceNow tab at the configured interval to keep the session active.">ⓘ</button></div>
+            <div class="toggle-wrap" style="margin-top:6px;">
+              <label class="toggle">
+                <input type="checkbox" id="refreshToggleInput" />
+                <div class="toggle-track"></div>
+                <div class="toggle-thumb"></div>
+              </label>
+              <span class="toggle-label" id="refreshStatus">Stopped</span>
+            </div>
+            <div id="refreshCountdown" role="status" aria-live="polite"></div>
+          </div>
+        </div>
       </div>
 
-      <div class="muted">Refresh interval in minutes (0 = disabled):</div>
-      <div class="row">
-        <input id="refreshInput" inputmode="numeric" maxlength="4" placeholder="30" autocomplete="off" disabled />
-        <button class="small" id="saveRefreshBtn">Edit</button>
-      </div>
-      <div class="muted">Automatic ServiceNow tab refresh:</div>
-      <div class="row">
-        <button class="small refresh-start" id="toggleRefreshBtn">Start</button>
-        <span id="refreshStatus">Stopped</span>
-      </div>
-      <div class="muted" id="refreshCountdown" role="status" aria-live="polite">Refresh countdown unavailable.</div>
-      <div class="muted"><strong>Best practice:</strong> use a dedicated ServiceNow tab for monitoring, and use a separate tab for ticket work. Refreshing the monitoring tab can discard unsaved changes.</div>
+      <!-- Section: Watch Rules -->
+      <div class="settings-section">
+        <div class="section-title">Watch Rules</div>
 
-      <div class="muted">Assignment groups (empty list = all groups):</div>
-      <div class="row">
-        <input id="groupInput" list="seenGroups" placeholder="Group name" autocomplete="off" />
-        <button class="small" id="addGroupBtn">Add</button>
-      </div>
-      <datalist id="seenGroups"></datalist>
-      <ul id="groupList"></ul>
+        <div class="field-label">Companies to Watch</div>
+        <div class="field-row">
+          <input id="companyInput" list="seen" placeholder="Company name" autocomplete="off" />
+          <button class="btn-sm btn-primary-sm" id="addBtn">+ Add</button>
+        </div>
+        <datalist id="seen"></datalist>
+        <div class="chip-row" id="list"></div>
 
-      <div class="row">
-        <button class="small" id="testBtn">Test alarm</button>
-        <button class="small" id="checkBtn">Check now</button>
+        <div class="field-label" style="margin-top:4px;">Assignment Groups</div>
+        <div class="field-row">
+          <input id="groupInput" list="seenGroups" placeholder="Group name" autocomplete="off" />
+          <button class="btn-sm btn-primary-sm" id="addGroupBtn">+ Add</button>
+        </div>
+        <datalist id="seenGroups"></datalist>
+        <div class="chip-row" id="groupList"></div>
+
+        <div class="field-label" style="margin-top:4px;">
+          Incident States to Monitor
+          <button class="info-btn" id="stateHelpBtn" title="Enter a numeric state value and click Add. Common values: 1=New, 2=In Progress, 3=On Hold, 4=Awaiting User Info, 6=Resolved, 7=Closed, 8=Canceled. Click a chip to remove it.">ⓘ</button>
+        </div>
+        <div class="state-add-row">
+          <input id="stateInput" type="text" maxlength="60" placeholder="e.g. 1" autocomplete="off" />
+          <button class="btn-sm btn-primary-sm" id="saveStateBtn">+ Add</button>
+        </div>
+        <div class="chip-row" id="stateChips"></div>
       </div>
+
+      <!-- Action bar -->
+      <div class="action-bar">
+        <button class="btn-action-primary" id="checkBtnSettings">🔔 Check Now</button>
+        <button class="btn-action-secondary" id="testBtn">Test Alarm</button>
+      </div>
+      <div class="footer-note" id="footerNote">v1.8.4 • ServiceNow Ticket Alarm Extension</div>
 
     </div>
 
-    <!-- HISTORY TAB -->
+    <!-- ── HISTORY TAB ───────────────────────────────────────────────────── -->
     <div class="tab-panel" id="tab-history">
 
       <div class="history-toolbar">
-        <button id="clearHistoryBtn">🗑 Clear</button>
-        <button class="export-csv-btn" id="exportCsvBtn">⬇ CSV</button>
-        <button class="export-json-btn" id="exportJsonBtn">⬇ JSON</button>
+        <button class="btn-sm" id="clearHistoryBtn">🗑 Clear</button>
+        <button class="btn-sm btn-export-csv" id="exportCsvBtn">⬇ CSV</button>
+        <button class="btn-sm btn-export-json" id="exportJsonBtn">⬇ JSON</button>
         <span id="historyCount"></span>
+        <div class="search-wrap">
+          <span class="search-icon">🔍</span>
+          <input type="search" id="historySearch" placeholder="Search…" autocomplete="off" />
+        </div>
       </div>
 
-      <ul id="historyList"></ul>
-      <div class="muted" id="historyEmpty">No triggered tickets recorded yet.</div>
+      <div id="historyList"></div>
+      <div id="historyEmpty" style="display:none;">No triggered tickets recorded yet.</div>
 
     </div>
+
+    <!-- Legacy hidden elements kept for contract-test compatibility -->
+    <span id="status" style="display:none"></span>
 
     <script src="popup.js"></script>
   </body>

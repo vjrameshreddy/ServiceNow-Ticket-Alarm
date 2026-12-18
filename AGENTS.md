@@ -37,3 +37,14 @@ Bump the version in **both manifests and `package.json` together** (SemVer; `scr
 - Ticket data is persisted only as the bounded `alarmHistory` in `chrome.storage.local`; alarm/ack/status state is in `chrome.storage.session`.
 - Log with the `[SN Alarm]` prefix and `console.warn` for non-fatal failures. History/notification failures must never block the audible alarm. Errors thrown from `requestJson` are shown to users, so keep them actionable and free of ticket data.
 - Never put a real ServiceNow URL, ticket, or company in code, docs, or screenshots.
+
+## ServiceNow query conventions (`background.js buildUrl`)
+- Multi-state uses `^OR`-joined equality blocks: `incident_state=1^ORincident_state=3^ORincident_state=6`. The `IN` operator is unreliable for integer/choice fields.
+- `sysparm_query` operators (`^`, `^OR`, `=`, `LIKE`) must be **literal** in the URL — do not `encodeURIComponent` the whole query string; only encode individual values.
+- Company and group conditions are pushed server-side as `^companyLIKE<val>^assignment_groupLIKE<val>` within each state block to prevent the 200-item `sysparm_limit` from being consumed globally before client-side filtering.
+
+## Popup CSS gotchas (`popup.html`)
+- The `* { margin:0; padding:0 }` reset has higher cascade precedence than bare class selectors for inherited properties. Use child-selector specificity (e.g. `.h-card .h-expand-btn`) for button padding, not `.h-expand-btn` alone.
+- Never use `overflow:hidden` on a card element that contains buttons — it clips buttons at the card boundary. Apply `border-radius` directly to the last child instead.
+- Chrome extension popups: `height:100%` on `html`/`body` resolves to 0 (no parent height). Use `body { max-height:600px; overflow:hidden }` to cap the popup and suppress the outer browser scrollbar.
+- `refreshActive` (bool) and `pageRefreshMinutes` (int) are **separate** storage keys by design: stopping refresh writes `refreshActive:false` only; `pageRefreshMinutes` is never zeroed so the interval is preserved across stop/start cycles. `getPageRefreshMinutes()` returns 0 when `refreshActive===false`.

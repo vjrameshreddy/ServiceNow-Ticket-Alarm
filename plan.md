@@ -1,6 +1,6 @@
 # ServiceNow Ticket Alarm — Maintenance Plan
 
-**Current version:** 1.8.4
+**Current version:** 1.9.0
 **Versioning:** Semantic Versioning (SemVer)
 
 ## Purpose
@@ -45,8 +45,10 @@ There is **no database** and no database migration framework. The application us
 | `serviceNowBase` | local | HTTPS origin string | Missing/invalid value remains unconfigured; the user must choose **Edit URL** and apply an origin through the browser-permission prompt. |
 | `companies` | local | `string[]` | Missing value defaults to `[]`. Non-string/blank entries are ignored when read (1.8.3); stored data is not rewritten. |
 | `groups` | local | `string[]` | Missing value defaults to the default assignment group. An explicit empty array means all groups. Non-string/blank entries are ignored when read (1.8.3). |
-| `incidentState` | local | numeric string | Missing/invalid value defaults to `"1"`. |
+| `incidentStates` | local | `string[]` of numeric state values | Added in 1.9.0; supersedes `incidentState`. Migrated from the old single-string key on first read; falls back to `['1']` if neither key is valid. |
+| `incidentState` | local | legacy numeric string (read-only) | Superseded by `incidentStates` in 1.9.0. Migrated on first read; never rewritten by the extension after migration. |
 | `pageRefreshMinutes` | local | integer `0..1440` | Missing/invalid value defaults to `0` (disabled). |
+| `refreshActive` | local | boolean | Added in 1.9.0. `true` = monitoring running; `false` = stopped. Absent on legacy installs: inferred from `pageRefreshMinutes > 0`. |
 | `alarmHistory` | local | newest-first ticket records | Missing value defaults to `[]`; retains at most 500 records. Version 1.5.0 records may include `descriptionTruncated`. Non-object entries are skipped by the popup (1.8.3). |
 | `alarm`, `acked`, `status` | session | runtime alarm, acknowledgement, and health state | Cleared with Chrome; no migrations. |
 
@@ -61,6 +63,7 @@ No database migrations have been performed or are required (confirmed again for 
 - `serviceNowBase` added in 1.7.0; version 1.8.0 removes the preset instance. Missing or invalid values are unconfigured until the user applies an HTTPS URL.
 - 1.8.4 changed no stored data; it only stopped recreating the browser-managed `sn_refresh` alarm on every worker start.
 - 1.8.3 added read-time sanitising of `companies`, `groups`, and `alarmHistory`; no keys, types, or defaults changed and no stored data is modified.
+- 1.9.0: `incidentStates` (array) replaces `incidentState` (single string). On first read the old key's value is migrated to the new array key automatically; the old key is left in storage but never written again. `refreshActive` (boolean) added; absent on existing installs—legacy behavior (infer from `pageRefreshMinutes > 0`) is preserved until the user interacts with the toggle.
 
 ## Security model and controls
 
