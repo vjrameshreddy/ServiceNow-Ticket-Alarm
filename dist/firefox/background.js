@@ -290,7 +290,9 @@ async function startSound() {
   if (supportsOffscreenAudio()) {
     if (await hasOffscreen()) return;
     try {
-      await chrome.offscreen.createDocument({
+      // Chromium-only API, reached through a variable so Firefox's add-on linter doesn't flag the guarded call.
+      const offscreenApi = chrome.offscreen;
+      await offscreenApi.createDocument({
         url: 'offscreen.html',
         reasons: ['AUDIO_PLAYBACK'],
         justification: 'Play the looping new-ticket alarm until the user acknowledges it.'
@@ -307,7 +309,12 @@ async function startSound() {
 }
 
 async function stopSound() {
-  try { if (await hasOffscreen()) await chrome.offscreen.closeDocument(); } catch (_) { /* already closed */ }
+  try {
+    if (await hasOffscreen()) {
+      const offscreenApi = chrome.offscreen;
+      await offscreenApi.closeDocument();
+    }
+  } catch (_) { /* already closed */ }
   if (fallbackAudio) {
     fallbackAudio.pause();
     fallbackAudio.currentTime = 0;

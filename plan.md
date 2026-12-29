@@ -1,6 +1,6 @@
 # ServiceNow Ticket Alarm — Maintenance Plan
 
-**Current version:** 1.9.3
+**Current version:** 1.9.4
 **Versioning:** Semantic Versioning (SemVer)
 
 ## Purpose
@@ -66,7 +66,8 @@ No database migrations have been performed or are required (confirmed again for 
 - 1.9.0: `incidentStates` (array) replaces `incidentState` (single string). On first read the old key's value is migrated to the new array key automatically; the old key is left in storage but never written again. `refreshActive` (boolean) added; absent on existing installs—legacy behavior (infer from `pageRefreshMinutes > 0`) is preserved until the user interacts with the toggle.
 - 1.9.1 changed no stored data (no keys, types, or defaults); it only replaced the extension icons and added generated store assets. No migration.
 - 1.9.2 changed no stored data; the popup footer now reads its version from the manifest. No migration.
-
+- 1.9.3 changed no stored data; Firefox manifest only (data-collection declaration, minimum Firefox version). No migration.
+- 1.9.4 changed no stored data; `background.js` only reads the Chromium offscreen API through a local variable. No migration.
 
 
 ## Security model and controls

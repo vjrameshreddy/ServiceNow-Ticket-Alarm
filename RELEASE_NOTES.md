@@ -10,6 +10,32 @@ This project uses **Semantic Versioning**:
 
 Both source browser manifest versions and the `package.json` version must always match.
 
+## 1.9.4 — 2026-12-29
+
+PATCH release: clears the last two Firefox Add-ons (AMO) validation warnings.
+
+### Features added or modified
+
+- `startSound()` / `stopSound()` now call the Chromium-only offscreen API through a local variable (`const offscreenApi = chrome.offscreen;`) instead of `chrome.offscreen.createDocument(...)` / `.closeDocument()`. The calls were already guarded by `supportsOffscreenAudio()` and never ran on Firefox; the change only stops AMO's linter flagging them as "not implemented by Firefox". Behavior on Chrome/Edge and Firefox is unchanged.
+- `addons-linter` (Mozilla's validator) on `dist/firefox`: 0 errors, 0 warnings, 0 notices.
+
+### Security findings, vulnerabilities, and fixes
+
+| ID | Finding | Severity | Fix | Verification |
+| --- | --- | --- | --- | --- |
+| — | No new security issues found in this release. No permission, host-access, or data-flow change. | — | — | — |
+
+No critical or high-severity vulnerabilities were found. No permission, host-access, or storage-access change was made.
+
+### Database updates and migrations
+
+- None. No storage key was added, removed, or changed, so no migration is needed.
+
+### Tests and verification
+
+- Verified with `npm run verify`, `npm run package`, and `npx addons-linter dist/firefox`. The publishing guide DOCX/PDF were regenerated for 1.9.4.
+
+
 ## 1.9.3 — 2026-12-29
 
 PATCH release: Firefox Add-ons (AMO) validation fixes. Firefox manifest only; the Chrome/Edge package differs only by its version number.

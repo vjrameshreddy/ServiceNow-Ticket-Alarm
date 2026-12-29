@@ -1,6 +1,6 @@
 {
   "name": "servicenow-ticket-alarm",
-  "version": "1.9.3",
+  "version": "1.9.4",
   "private": true,
   "description": "Chrome extension that monitors selected ServiceNow incidents and raises persistent alarms.",
   "scripts": {
