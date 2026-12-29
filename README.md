@@ -2,15 +2,15 @@
 
 A cross-browser Manifest V3 extension that watches a signed-in ServiceNow tab and raises a persistent alarm for incidents matching company, assignment-group, and incident-state filters.
 
-**Current version:** 1.9.0. See [RELEASE_NOTES.md](RELEASE_NOTES.md) for version history, assessment findings, and fixes.
+**Current version:** 1.9.1. See [RELEASE_NOTES.md](RELEASE_NOTES.md) for version history, assessment findings, and fixes.
 
 ## Browser support and packages
 
 | Browser | Support | Package / build directory | Audio approach |
 | --- | --- | --- | --- |
-| Google Chrome | Supported | `release/ServiceNow-Ticket-Alarm-1.9.0-chrome-edge.zip` / `dist/chromium` | Manifest V3 offscreen document |
+| Google Chrome | Supported | `release/ServiceNow-Ticket-Alarm-1.9.1-chrome-edge.zip` / `dist/chromium` | Manifest V3 offscreen document |
 | Microsoft Edge | Supported | Use the same Chromium package / `dist/chromium` | Manifest V3 offscreen document |
-| Mozilla Firefox | Supported with the included compatibility build | `release/ServiceNow-Ticket-Alarm-1.9.0-firefox.xpi` / `dist/firefox` | Persistent background-page audio fallback |
+| Mozilla Firefox | Supported with the included compatibility build | `release/ServiceNow-Ticket-Alarm-1.9.1-firefox.xpi` / `dist/firefox` | Persistent background-page audio fallback |
 
 ### Install a development build
 
@@ -54,10 +54,13 @@ npm run package
 
 The store-ready submission guide is available at `publishing/ServiceNow-Ticket-Alarm-Store-Submission-Package.docx` and as a PDF in the same folder. It includes product copy, privacy disclosures, store checklist, and generic screenshots. Use the standalone PNG files under `publishing/assets/` for Edge Add-ons and Firefox Add-ons submissions. They are the canonical marketplace screenshot set and contain no private ServiceNow URL or customer data. Do not remove or replace them with live customer data.
 
+Ready-to-upload icons, promo tiles and screenshots for each store are under `publishing/store-assets/{chrome,edge,firefox}/`. They and the extension icons are generated from the single source logo `publishing/brand/snow-alerts-logo.png`; see `publishing/PUBLISHING_ASSETS.md`.
+
 Regenerate the guide and screenshots for every release. Update the affected screenshot(s) whenever the UI, product flow, permissions, data handling, browser support, or store listing changes:
 
 ```powershell
 npm run generate-publishing-guide
+npm run generate-store-assets
 ```
 
 ## How it works

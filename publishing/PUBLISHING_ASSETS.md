@@ -26,6 +26,26 @@ For **every release or user-visible change**:
 6. Never replace marketplace screenshots with images containing a real ServiceNow URL, ticket, company, description, personal data, or other sensitive information.
 7. Record the asset/document update in `RELEASE_NOTES.md`.
 
+## Per-store icons and screenshots
+
+`publishing/store-assets/` holds ready-to-upload sets for each store. They are generated, so do not edit them by hand.
+
+| Store | Icon | Promo tiles | Screenshots |
+| --- | --- | --- | --- |
+| Chrome Web Store (`chrome/`) | `store-icon-128.png` (128x128; 96x96 artwork + 16px transparent padding) | `small-promo-tile-440x280.png`, `marquee-promo-tile-1400x560.png` (optional) | `01`-`03` PNG, 1280x800, 24-bit |
+| Microsoft Edge Add-ons (`edge/`) | `store-logo-300.png` (300x300) | `small-promo-tile-440x280.png`, `large-promo-tile-1400x560.png` (optional) | `01`-`03` PNG, 1280x800, 24-bit |
+| Firefox Add-ons (`firefox/`) | `icon-128.png`, `icon-64.png` (AMO takes the listing icon from the package manifest) | none required | `01`-`03` PNG, 1280x800, 24-bit |
+
+All icons come from one source logo, `publishing/brand/snow-alerts-logo.png`. The script crops it to its circle (transparent outside) and also writes the in-package extension icons (`src/extension/common/icons/{light,dark}/icon{16,32,48,128,256}.png`). The logo is a colour mark, so `light` and `dark` hold identical files. To change the logo, replace the source file and re-run the script, then `npm run build`.
+
+```powershell
+npm run generate-publishing-guide   # writes publishing/assets/*.png (screenshots)
+npm run generate-store-assets       # extension icons, store icons, promo tiles, per-store screenshot copies
+npm run build                       # copies the new extension icons into dist/
+```
+
+Run the commands in that order. Both Python scripts need Pillow; the first also needs python-docx.
+
 ## Regeneration
 
 ```powershell

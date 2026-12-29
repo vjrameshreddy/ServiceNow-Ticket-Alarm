@@ -1,6 +1,6 @@
 # ServiceNow Ticket Alarm — Maintenance Plan
 
-**Current version:** 1.9.0
+**Current version:** 1.9.1
 **Versioning:** Semantic Versioning (SemVer)
 
 ## Purpose
@@ -64,6 +64,8 @@ No database migrations have been performed or are required (confirmed again for 
 - 1.8.4 changed no stored data; it only stopped recreating the browser-managed `sn_refresh` alarm on every worker start.
 - 1.8.3 added read-time sanitising of `companies`, `groups`, and `alarmHistory`; no keys, types, or defaults changed and no stored data is modified.
 - 1.9.0: `incidentStates` (array) replaces `incidentState` (single string). On first read the old key's value is migrated to the new array key automatically; the old key is left in storage but never written again. `refreshActive` (boolean) added; absent on existing installs—legacy behavior (infer from `pageRefreshMinutes > 0`) is preserved until the user interacts with the toggle.
+- 1.9.1 changed no stored data (no keys, types, or defaults); it only replaced the extension icons and added generated store assets. No migration.
+
 
 ## Security model and controls
 
