@@ -10,6 +10,33 @@ This project uses **Semantic Versioning**:
 
 Both source browser manifest versions and the `package.json` version must always match.
 
+## 1.9.2 — 2026-12-29
+
+PATCH release: fixes the popup footer showing a stale hardcoded version (`v1.8.4`).
+
+### Features added or modified
+
+- The Settings-tab footer now shows the installed version, read at runtime from the extension manifest (`chrome.runtime.getManifest().version`) and set with `textContent`. The version is no longer hardcoded in `popup.html`, so it cannot go stale again.
+- No other behavior, permission, or host-access change.
+
+### Security findings, vulnerabilities, and fixes
+
+| ID | Finding | Severity | Fix | Verification |
+| --- | --- | --- | --- | --- |
+| — | No new security issues found in this release. The only code change reads the manifest version and writes it with `textContent`; no HTML sink, permission, or data flow was added. | — | — | — |
+
+No critical or high-severity vulnerabilities were found. No permission, host-access, or storage-access change was made.
+
+### Database updates and migrations
+
+- None. No storage key was added, removed, or changed, so no migration is needed.
+
+### Tests and verification
+
+- Verified with `npm run verify` and `npm run package`; the existing contract tests (including the `innerHTML`/`eval` sink ban) still pass.
+- The publishing guide DOCX/PDF were regenerated for 1.9.2.
+
+
 ## 1.9.1 — 2026-12-29
 
 PATCH release: new branding. The extension icons and marketplace listing assets now use the Snow Alerts bell logo.

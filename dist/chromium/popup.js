@@ -568,5 +568,6 @@ $('historySearch').addEventListener('input', async () => {
   renderHistory(entries);
 });
 
+$('footerNote').textContent = `v${chrome.runtime.getManifest().version} • ServiceNow Ticket Alarm Extension`;
 chrome.storage.onChanged.addListener(render);
 render();
