@@ -2,15 +2,15 @@
 
 A cross-browser Manifest V3 extension that watches a signed-in ServiceNow tab and raises a persistent alarm for incidents matching company, assignment-group, and incident-state filters.
 
-**Current version:** 1.9.2. See [RELEASE_NOTES.md](RELEASE_NOTES.md) for version history, assessment findings, and fixes.
+**Current version:** 1.9.3. See [RELEASE_NOTES.md](RELEASE_NOTES.md) for version history, assessment findings, and fixes.
 
 ## Browser support and packages
 
 | Browser | Support | Package / build directory | Audio approach |
 | --- | --- | --- | --- |
-| Google Chrome | Supported | `release/ServiceNow-Ticket-Alarm-1.9.2-chrome-edge.zip` / `dist/chromium` | Manifest V3 offscreen document |
+| Google Chrome | Supported | `release/ServiceNow-Ticket-Alarm-1.9.3-chrome-edge.zip` / `dist/chromium` | Manifest V3 offscreen document |
 | Microsoft Edge | Supported | Use the same Chromium package / `dist/chromium` | Manifest V3 offscreen document |
-| Mozilla Firefox | Supported with the included compatibility build | `release/ServiceNow-Ticket-Alarm-1.9.2-firefox.xpi` / `dist/firefox` | Persistent background-page audio fallback |
+| Mozilla Firefox | Supported with the included compatibility build | `release/ServiceNow-Ticket-Alarm-1.9.3-firefox.xpi` / `dist/firefox` | Persistent background-page audio fallback |
 
 ### Install a development build
 

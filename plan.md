@@ -1,6 +1,6 @@
 # ServiceNow Ticket Alarm — Maintenance Plan
 
-**Current version:** 1.9.2
+**Current version:** 1.9.3
 **Versioning:** Semantic Versioning (SemVer)
 
 ## Purpose

@@ -32,6 +32,7 @@ assert(chromiumManifest.permissions.includes('offscreen'), 'Chromium requires th
 assert.deepEqual(firefoxManifest.background.scripts, ['audio.js', 'background.js'], 'Firefox must use the background-page audio fallback.');
 assert(!firefoxManifest.permissions.includes('offscreen'), 'Firefox package must not request Chromium-only offscreen permission.');
 assert(firefoxManifest.browser_specific_settings?.gecko?.id, 'Firefox requires a Gecko application id.');
+assert.deepEqual(firefoxManifest.browser_specific_settings.gecko.data_collection_permissions?.required, ['none'], 'Firefox (AMO) requires the data_collection_permissions declaration; the extension transmits no data to the developer or third parties.');
 
 for (const file of [
   'src/extension/common/background.js', 'src/extension/common/audio.js', 'src/extension/common/popup.html',

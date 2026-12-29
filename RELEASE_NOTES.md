@@ -10,6 +10,34 @@ This project uses **Semantic Versioning**:
 
 Both source browser manifest versions and the `package.json` version must always match.
 
+## 1.9.3 — 2026-12-29
+
+PATCH release: Firefox Add-ons (AMO) validation fixes. Firefox manifest only; the Chrome/Edge package differs only by its version number.
+
+### Features added or modified
+
+- **Firefox data-collection declaration** — added `browser_specific_settings.gecko.data_collection_permissions` with `"required": ["none"]`. AMO requires this key for new extensions. It is accurate: the extension talks only to the user's own signed-in ServiceNow instance and keeps ticket history locally; nothing is sent to the developer or any third party.
+- **Minimum Firefox version raised** — `gecko.strict_min_version` 121.0 → 140.0 and new `gecko_android.strict_min_version` 142.0, the versions that support the data-consent key. This also clears AMO warnings that `optional_host_permissions` needs Firefox 128 and `runtime.getContexts` needs 127.
+- Contract test now asserts the `data_collection_permissions` declaration.
+- Known, accepted AMO warnings: `offscreen.createDocument` / `offscreen.closeDocument` "not implemented by Firefox". They are feature-detected (`supportsOffscreenAudio()`) and never run on Firefox, which uses the background-page audio fallback.
+
+### Security findings, vulnerabilities, and fixes
+
+| ID | Finding | Severity | Fix | Verification |
+| --- | --- | --- | --- | --- |
+| — | No new security issues found in this release. Manifest metadata only; no code, permission, or host-access change. | — | — | — |
+
+No critical or high-severity vulnerabilities were found. No permission, host-access, or storage-access change was made.
+
+### Database updates and migrations
+
+- None. No storage key was added, removed, or changed, so no migration is needed.
+
+### Tests and verification
+
+- Verified with `npm run verify` and `npm run package`. The publishing guide DOCX/PDF were regenerated for 1.9.3.
+
+
 ## 1.9.2 — 2026-12-29
 
 PATCH release: fixes the popup footer showing a stale hardcoded version (`v1.8.4`).

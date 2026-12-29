@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "ServiceNow Ticket Alarm",
-  "version": "1.9.2",
+  "version": "1.9.3",
   "description": "Monitors selected ServiceNow incidents and raises a persistent alarm until acknowledged.",
   "permissions": [
     "alarms",
@@ -35,7 +35,13 @@
   "browser_specific_settings": {
     "gecko": {
       "id": "servicenow-ticket-alarm@local.invalid",
-      "strict_min_version": "121.0"
+      "strict_min_version": "140.0",
+      "data_collection_permissions": {
+        "required": ["none"]
+      }
+    },
+    "gecko_android": {
+      "strict_min_version": "142.0"
     }
   },
   "optional_host_permissions": [
