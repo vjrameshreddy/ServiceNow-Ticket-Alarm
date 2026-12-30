@@ -64,7 +64,7 @@ def make_setup():
     field(draw, x+28, y+370, w-56, 'Incident state value to monitor', '1', 'Save')
     text(draw, (x+28, y+452), 'Assignment groups (empty list = all groups)', 14, MUTED)
     rounded(draw, (x+28, y+476, x+w-28, y+516), 6, '#edf6fc', BORDER)
-    text(draw, (x+42, y+496), 'Application Visibility Segmentation', 13, TEXT)
+    text(draw, (x+42, y+496), 'Example Group', 13, TEXT)
     text(draw, (x+w-44, y+496), '×', 19, RED, True, 'mm')
     text(draw, (640, 775), 'Configure your instance first. Access is requested only after Apply URL.', 16, NAVY, True, 'mm')
     save(img, '01-configure-instance.png')
@@ -149,7 +149,8 @@ for a,b in [
  ('Public support email','Pending developer confirmation'),
  ('Privacy policy','Draft prepared; public URL pending support contact and hosting'),
  ('Primary function','Monitors configured ServiceNow incidents and raises a persistent alarm until acknowledged'),
- ('ServiceNow URL','User-configured HTTPS instance; no URL is bundled in the package'),
+ ('ServiceNow URL','User-configured HTTPS instance on service-now.com; no URL is bundled in the package'),
+ ('Host access','Optional, limited to https://*.service-now.com/*; granted only for the single instance the user approves'),
 ]:
     row=table.add_row().cells; row[0].text=a; row[1].text=b
     for c in row: c.vertical_alignment=WD_CELL_VERTICAL_ALIGNMENT.CENTER
@@ -170,7 +171,7 @@ add_bullets([
 ])
 
 doc.add_heading('Permissions and privacy disclosure', level=1)
-doc.add_paragraph('The extension requests access to a ServiceNow HTTPS origin only after the user configures and approves that origin. It uses the user\'s existing signed-in ServiceNow browser session and does not store ServiceNow passwords. It stores configuration and triggered-ticket history locally in the browser profile. Stored history can include ticket number, short description, a bounded Description, priority, company, assignment group, incident state, and trigger time. No analytics, advertising, remote code, email, or webhook integration is included in this version.')
+doc.add_paragraph('The extension requests access to a ServiceNow HTTPS origin (a *.service-now.com host; no other sites can be requested) only after the user configures and approves that origin. It uses the user\'s existing signed-in ServiceNow browser session and does not store ServiceNow passwords. It stores configuration and triggered-ticket history locally in the browser profile. Stored history can include ticket number, short description, a bounded Description, priority, company, assignment group, incident state, and trigger time. No analytics, advertising, remote code, email, or webhook integration is included in this version.')
 doc.add_paragraph('The canonical privacy-policy draft is publishing/privacy-policy/index.html. It explains the user-approved ServiceNow origin, the incident fields requested, local and session storage, bounded retention, sharing practices, and user controls. The designated public support email is still pending, so the policy is marked draft and must not be published or submitted until that email is confirmed and the page is reviewed.')
 doc.add_paragraph('After contact details are finalized, deploy the page to an authorized public static host, verify the live URL, then enter that URL in both store listings. Current host authentication is unavailable, so no public URL is claimed.')
 

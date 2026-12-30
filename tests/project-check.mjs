@@ -22,7 +22,7 @@ for (const manifest of [chromiumManifest, firefoxManifest]) {
   assert.equal(manifest.manifest_version, 3, 'This project requires Manifest V3.');
   assert.equal(manifest.action.default_popup, 'popup.html', 'The expected popup must remain configured.');
   assert(!('host_permissions' in manifest), 'No ServiceNow URL may be hardcoded in the package manifest.');
-  assert.deepEqual(manifest.optional_host_permissions, ['https://*/*'], 'ServiceNow hosts must require an explicit HTTPS runtime permission grant.');
+  assert.deepEqual(manifest.optional_host_permissions, ['https://*.service-now.com/*'], 'Host access must be limited to ServiceNow instances and require an explicit runtime permission grant.');
   for (const permission of ['alarms', 'notifications', 'scripting', 'storage', 'tabs']) {
     assert(manifest.permissions.includes(permission), `Missing required permission: ${permission}`);
   }
@@ -54,6 +54,8 @@ assert.match(background, /fallbackAudio/, 'Firefox-compatible background-page au
 assert.match(background, /REFRESH_ALARM/, 'Configurable page refresh scheduling must remain present.');
 assert.doesNotMatch(background, /secsupportprd\.service-now\.com/, 'The prior ServiceNow URL must not remain in source.');
 assert.match(background, /normalizeServiceNowBase/, 'The ServiceNow URL must be validated before use.');
+assert.match(background, /const DEFAULT_GROUPS = \[\];/, 'No assignment group may be preset in the background code.');
+assert.match(popup, /const DEFAULT_GROUPS = \[\];/, 'No assignment group may be preset in the popup.');
 assert.match(popup, /Click Edit URL/, 'A missing URL must require explicit user configuration.');
 assert.match(background, /serviceNowBase\}\/\*/, 'Ticket requests must target the configured ServiceNow origin.');
 assert.match(popup, /chrome\.permissions\.request/, 'A new ServiceNow origin must be approved through a browser permission prompt.');
@@ -130,7 +132,8 @@ vm.runInContext(
 const { normalizeServiceNowBase, isServiceNowUrl, onlyStrings } = sandbox;
 assert.equal(normalizeServiceNowBase('https://example.service-now.com'), 'https://example.service-now.com');
 assert.equal(normalizeServiceNowBase('https://example.service-now.com/'), 'https://example.service-now.com');
-for (const bad of ['http://example.service-now.com', 'https://u:p@example.service-now.com', 'https://example.service-now.com/path', 'https://example.service-now.com/?a=1', 'https://example.service-now.com/#x', 'javascript:alert(1)', '', null, undefined]) {
+for (const bad of ['http://example.service-now.com', 'https://u:p@example.service-now.com', 'https://example.service-now.com/path', 'https://example.service-now.com/?a=1', 'https://example.service-now.com/#x', 'javascript:alert(1)', '', null, undefined,
+  'https://example.com', 'https://service-now.com', 'https://evilservice-now.com', 'https://example.service-now.com.evil.test']) {
   assert.equal(normalizeServiceNowBase(bad), null, `URL must be rejected: ${bad}`);
 }
 assert.equal(isServiceNowUrl('https://example.service-now.com/now/nav/ui', 'https://example.service-now.com'), true);

@@ -1,6 +1,6 @@
 # ServiceNow Ticket Alarm — Maintenance Plan
 
-**Current version:** 1.9.4
+**Current version:** 1.10.0
 **Versioning:** Semantic Versioning (SemVer)
 
 ## Purpose
@@ -44,7 +44,7 @@ There is **no database** and no database migration framework. The application us
 | --- | --- | --- | --- |
 | `serviceNowBase` | local | HTTPS origin string | Missing/invalid value remains unconfigured; the user must choose **Edit URL** and apply an origin through the browser-permission prompt. |
 | `companies` | local | `string[]` | Missing value defaults to `[]`. Non-string/blank entries are ignored when read (1.8.3); stored data is not rewritten. |
-| `groups` | local | `string[]` | Missing value defaults to the default assignment group. An explicit empty array means all groups. Non-string/blank entries are ignored when read (1.8.3). |
+| `groups` | local | `string[]` | No group is preset (1.10.0): a missing value or an explicit empty array both mean all groups. Non-string/blank entries are ignored when read (1.8.3). |
 | `incidentStates` | local | `string[]` of numeric state values | Added in 1.9.0; supersedes `incidentState`. Migrated from the old single-string key on first read; falls back to `['1']` if neither key is valid. |
 | `incidentState` | local | legacy numeric string (read-only) | Superseded by `incidentStates` in 1.9.0. Migrated on first read; never rewritten by the extension after migration. |
 | `pageRefreshMinutes` | local | integer `0..1440` | Missing/invalid value defaults to `0` (disabled). |
@@ -68,11 +68,12 @@ No database migrations have been performed or are required (confirmed again for 
 - 1.9.2 changed no stored data; the popup footer now reads its version from the manifest. No migration.
 - 1.9.3 changed no stored data; Firefox manifest only (data-collection declaration, minimum Firefox version). No migration.
 - 1.9.4 changed no stored data; `background.js` only reads the Chromium offscreen API through a local variable. No migration.
+- 1.10.0: no key was added, removed, or retyped. (a) `groups`: a missing value now means all groups instead of the old built-in default group; an explicit saved list (including an empty one) is unchanged, so only installs that never edited the group list change behaviour. (b) `serviceNowBase`: a stored value whose host does not end in `.service-now.com` is now treated as invalid (unconfigured); the value is not deleted or rewritten.
 
 
 ## Security model and controls
 
-- No ServiceNow host is bundled as a required host permission. A user must choose **Edit URL** and explicitly approve the configured HTTPS host at runtime.
+- No ServiceNow host is bundled as a required host permission. The only optional host access is `https://*.service-now.com/*` (1.10.0; previously `https://*/*`), and `normalizeServiceNowBase` rejects any other host. A user must choose **Edit URL** and explicitly approve the configured HTTPS host at runtime.
 - Chrome/Edge use the offscreen document API for audio; Firefox uses the included background-page audio fallback because it does not use the Chromium offscreen-document permission.
 - Requests execute in the signed-in ServiceNow page context and use existing session cookies/token; credentials are never saved by the extension.
 - `chrome.storage.local` and `chrome.storage.session` are set to `TRUSTED_CONTEXTS`, so content scripts cannot access them.

@@ -10,6 +10,41 @@ This project uses **Semantic Versioning**:
 
 Both source browser manifest versions and the `package.json` version must always match.
 
+## 1.10.0 — 2026-12-30
+
+MINOR release: host access narrowed to ServiceNow instances, and no preset assignment group.
+
+### Features added or modified
+
+- **Host access limited to ServiceNow** — `optional_host_permissions` changed from `https://*/*` to `https://*.service-now.com/*` in both manifests. The extension can no longer request access to arbitrary sites. Access is still optional and granted only for the single instance the user approves.
+- **URL validation matches the manifest** — `normalizeServiceNowBase` (background and popup) now also requires the host to end in `.service-now.com`, so the popup rejects other hosts with a clear message instead of a browser permission error, and look-alikes such as `service-now.com.evil.test` are refused.
+- **No preset assignment group** — `DEFAULT_GROUPS` is now empty (it was a specific internal group). With no groups configured the extension matches all groups, as the "empty list = all groups" label already stated. The stored-data effect is described below.
+- **Screenshots and guide** — the sample group in the setup screenshot is now `Example Group`; the submission guide mentions the `*.service-now.com` host limit. Store assets and PDF regenerated.
+- Contract tests now assert the new host pattern, the empty default group list, and rejection of non-`service-now.com` hosts.
+
+### Impact on existing installs
+
+- Instances on custom or non-`service-now.com` domains (for example a self-hosted or government domain) are no longer supported; they are treated as unconfigured until a `*.service-now.com` URL is applied. Browsers also drop previously granted host access that falls outside the new optional permission pattern.
+- Installs that never edited the assignment-group list previously monitored only the old default group; they now monitor all groups until a group is added. Installs that saved their own group list (even an empty one) are unaffected.
+
+### Security findings, vulnerabilities, and fixes
+
+| ID | Finding | Severity | Fix | Verification |
+| --- | --- | --- | --- | --- |
+| F-1 | Optional host permission `https://*/*` allowed the extension to request access to any HTTPS site, wider than its purpose. | Low | Restricted to `https://*.service-now.com/*`; URL validation enforces the same host rule. | Manifest contract test; behavioural tests reject `example.com`, `service-now.com`, `evilservice-now.com`, and `example.service-now.com.evil.test`. |
+| F-2 | A real internal assignment-group name was a built-in default and appeared in a store screenshot. | Low (privacy) | Default removed; screenshot uses `Example Group`. | Contract test requires `DEFAULT_GROUPS = []` in both scripts. |
+
+No critical or high-severity vulnerabilities were found.
+
+### Database updates and migrations
+
+- No storage key was added, removed, or retyped and no stored data is rewritten, so no migration code is needed. Two read-time behaviour changes (the `groups` default and `serviceNowBase` host validation) are documented in `plan.md` under "Migration history to date".
+
+### Tests and verification
+
+- Verified with `npm run verify`, `npm run package`, and `npx addons-linter dist/firefox`. The publishing guide DOCX/PDF and store assets were regenerated for 1.10.0.
+
+
 ## 1.9.4 — 2026-12-29
 
 PATCH release: clears the last two Firefox Add-ons (AMO) validation warnings.

@@ -36,6 +36,8 @@ function normalizeServiceNowBase(value) {
   try {
     const url = new URL(String(value || '').trim());
     if (url.protocol !== 'https:' || url.username || url.password || url.search || url.hash || (url.pathname && url.pathname !== '/')) return null;
+    // Must match the manifest's optional_host_permissions (https://*.service-now.com/*).
+    if (!url.hostname.endsWith('.service-now.com')) return null;
     return url.origin;
   } catch (_) {
     return null;
@@ -65,8 +67,8 @@ async function getCompanies() {
   return Array.isArray(companies) ? onlyStrings(companies) : [];
 }
 
-// Assignment groups to alarm on. Never saved yet = default list; saved empty = all groups.
-const DEFAULT_GROUPS = ['Application Visibility Segmentation'];
+// Assignment groups to alarm on. No group is preset: never saved or saved empty = all groups.
+const DEFAULT_GROUPS = [];
 async function getGroups() {
   const { groups } = await chrome.storage.local.get('groups');
   return Array.isArray(groups) ? onlyStrings(groups) : DEFAULT_GROUPS;

@@ -2,15 +2,15 @@
 
 A cross-browser Manifest V3 extension that watches a signed-in ServiceNow tab and raises a persistent alarm for incidents matching company, assignment-group, and incident-state filters.
 
-**Current version:** 1.9.4. See [RELEASE_NOTES.md](RELEASE_NOTES.md) for version history, assessment findings, and fixes.
+**Current version:** 1.10.0. See [RELEASE_NOTES.md](RELEASE_NOTES.md) for version history, assessment findings, and fixes.
 
 ## Browser support and packages
 
 | Browser | Support | Package / build directory | Audio approach |
 | --- | --- | --- | --- |
-| Google Chrome | Supported | `release/ServiceNow-Ticket-Alarm-1.9.4-chrome-edge.zip` / `dist/chromium` | Manifest V3 offscreen document |
+| Google Chrome | Supported | `release/ServiceNow-Ticket-Alarm-1.10.0-chrome-edge.zip` / `dist/chromium` | Manifest V3 offscreen document |
 | Microsoft Edge | Supported | Use the same Chromium package / `dist/chromium` | Manifest V3 offscreen document |
-| Mozilla Firefox | Supported with the included compatibility build | `release/ServiceNow-Ticket-Alarm-1.9.4-firefox.xpi` / `dist/firefox` | Persistent background-page audio fallback |
+| Mozilla Firefox | Supported with the included compatibility build | `release/ServiceNow-Ticket-Alarm-1.10.0-firefox.xpi` / `dist/firefox` | Persistent background-page audio fallback |
 
 ### Install a development build
 
@@ -66,7 +66,7 @@ npm run generate-store-assets
 ## How it works
 
 - The background code polls once per minute using the existing logged-in ServiceNow tab. The ServiceNow base URL has no preset value: click **Edit URL**, enter your HTTPS instance origin, then choose **Apply URL**. Applying the URL asks for an explicit browser permission for that origin. It requests incidents in one or more configured numeric `incident_state` values (default `1`, normally New).
-- A ticket must match a configured company **and** assignment group. Matching is case-insensitive and partial. The default group is **Application Visibility Segmentation**; an empty group list matches all groups.
+- A ticket must match a configured company. If assignment groups are configured, it must also match one of them. Matching is case-insensitive and partial. No group is preset; an empty group list matches all groups.
 - A matching unacknowledged ticket starts a looping synthesized siren, shows a sticky notification, and displays the number of active alarms on the extension badge.
 - **Acknowledge** stops the alarm and suppresses the same ticket while it remains in the monitored state. A different matching ticket, or a ticket that leaves and later returns to the monitored state, can alert again.
 - The popup can refresh the open ServiceNow tab at a configurable interval. When the refresh completes, the extension immediately polls again.
@@ -76,10 +76,10 @@ npm run generate-store-assets
 
 | Setting | Default | Notes |
 | --- | --- | --- |
-| ServiceNow base URL | Not configured | HTTPS origin only. Click **Edit URL** before entering a value; **Apply URL** prompts for access to that specific instance. |
+| ServiceNow base URL | Not configured | HTTPS `*.service-now.com` origin only (the manifest's only host access is the optional `https://*.service-now.com/*`). Click **Edit URL** before entering a value; **Apply URL** prompts for access to that specific instance. |
 | Companies | None | At least one company is required. Partial, case-insensitive matches are used. |
 | Incident states | `1` | One or more numeric state values. Add multiple states to monitor (e.g. `1` for New, `2` for In Progress). |
-| Assignment groups | `Application Visibility Segmentation` | Remove all groups to monitor every assignment group. |
+| Assignment groups | None (all groups) | Add one or more groups to narrow monitoring. An empty list monitors every assignment group. |
 | Page refresh | `0` (off) | Use the Start/Stop toggle to enable. Accepts whole minutes from `1` to `1440` when enabled. |
 | Alarm history | 500 records maximum | A stored Description is capped at 4,000 characters per record. Searchable; exportable as CSV or JSON. |
 

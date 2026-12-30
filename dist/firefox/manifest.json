@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "ServiceNow Ticket Alarm",
-  "version": "1.9.4",
+  "version": "1.10.0",
   "description": "Monitors selected ServiceNow incidents and raises a persistent alarm until acknowledged.",
   "permissions": [
     "alarms",
@@ -47,6 +47,6 @@
     }
   },
   "optional_host_permissions": [
-    "https://*/*"
+    "https://*.service-now.com/*"
   ]
 }

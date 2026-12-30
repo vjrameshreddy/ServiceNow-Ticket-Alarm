@@ -1,6 +1,6 @@
 const $ = (id) => document.getElementById(id);
 
-const DEFAULT_GROUPS = ['Application Visibility Segmentation'];
+const DEFAULT_GROUPS = [];
 const DEFAULT_INCIDENT_STATES = ['1'];
 const DEFAULT_SN_BASE = '';
 const DEFAULT_REFRESH_MINUTES = 30;
@@ -33,6 +33,8 @@ function normalizeServiceNowBase(value) {
   try {
     const url = new URL(String(value || '').trim());
     if (url.protocol !== 'https:' || url.username || url.password || url.search || url.hash || (url.pathname && url.pathname !== '/')) return null;
+    // Must match the manifest's optional_host_permissions (https://*.service-now.com/*).
+    if (!url.hostname.endsWith('.service-now.com')) return null;
     return url.origin;
   } catch (_) {
     return null;
@@ -416,7 +418,7 @@ async function saveServiceNowBase() {
   }
   const serviceNowBase = normalizeServiceNowBase($('serviceNowUrlInput').value);
   if (!serviceNowBase) {
-    $('infoBarText').textContent = 'Enter a valid HTTPS ServiceNow base URL, for example https://instance.service-now.com.';
+    $('infoBarText').textContent = 'Enter a valid HTTPS ServiceNow base URL ending in .service-now.com, for example https://instance.service-now.com.';
     return;
   }
   const originPattern = `${serviceNowBase}/*`;
