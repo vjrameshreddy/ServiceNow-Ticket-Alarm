@@ -1,6 +1,6 @@
 # ServiceNow Ticket Alarm — Maintenance Plan
 
-**Current version:** 1.10.0
+**Current version:** 1.10.1
 **Versioning:** Semantic Versioning (SemVer)
 
 ## Purpose
@@ -69,6 +69,8 @@ No database migrations have been performed or are required (confirmed again for 
 - 1.9.3 changed no stored data; Firefox manifest only (data-collection declaration, minimum Firefox version). No migration.
 - 1.9.4 changed no stored data; `background.js` only reads the Chromium offscreen API through a local variable. No migration.
 - 1.10.0: no key was added, removed, or retyped. (a) `groups`: a missing value now means all groups instead of the old built-in default group; an explicit saved list (including an empty one) is unchanged, so only installs that never edited the group list change behaviour. (b) `serviceNowBase`: a stored value whose host does not end in `.service-now.com` is now treated as invalid (unconfigured); the value is not deleted or rewritten.
+- 1.10.1 changed no stored data; `showAlarmNotification` only falls back to basic notification fields when the browser rejects Chromium-only options. No migration.
+
 
 
 ## Security model and controls

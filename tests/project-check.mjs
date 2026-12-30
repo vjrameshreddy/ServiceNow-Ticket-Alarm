@@ -193,6 +193,33 @@ assert.deepEqual(Array.from(onlyStrings(['Acme', 7, null, '  ', { a: 1 }, 'Beta'
   await assert.rejects(tctx.withTimeout(new Promise(() => {}), 20, 'timed out'), /timed out/, 'A step that never settles must be rejected so the serial queue cannot stall.');
   assert.equal(await tctx.withTimeout(Promise.resolve('ok'), 1000, 'timed out'), 'ok');
 }
+// Version 1.10.1: Firefox rejects Chromium-only notification options; that must never stop the audible alarm.
+{
+  const created = [];
+  const nctx = {
+    ALARM_NOTIFICATION_ID: 'sn_alarm',
+    console,
+    chrome: {
+      notifications: {
+        create: (id, options) => {
+          if ('buttons' in options || 'requireInteraction' in options || 'silent' in options) {
+            throw new TypeError('Property "buttons" is unsupported by Firefox');
+          }
+          created.push(options);
+        }
+      }
+    }
+  };
+  vm.createContext(nctx);
+  vm.runInContext(extractFunction(background, 'showAlarmNotification'), nctx);
+  assert.doesNotThrow(() => nctx.showAlarmNotification(['TEST'], true), 'A notification failure must not propagate to the alarm path.');
+  assert.equal(created.length, 1, 'Firefox must still get a basic notification.');
+  assert.equal(created[0].title, 'Test alarm');
+  nctx.chrome.notifications.create = () => { throw new Error('no notifications'); };
+  const warn = console.warn; console.warn = () => {};
+  assert.doesNotThrow(() => nctx.showAlarmNotification(['TEST'], true), 'Even a total notification failure must not stop the alarm.');
+  console.warn = warn;
+}
 assert.match(background, /withTimeout\(chrome\.scripting\.executeScript/, 'Script injection into the ServiceNow tab must be time-bounded.');
 assert.match(background, /reloadTabAndWait\(tab\.id\)/, 'A discarded ServiceNow tab must be restored before polling.');
 assert.doesNotMatch(background, /tabs\.find\(t => !t\.discarded\)/, 'Use isDiscardedTab(); tab.discarded alone misses status "unloaded".');

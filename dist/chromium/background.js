@@ -377,15 +377,28 @@ async function recordTriggeredTickets(tickets, previousTicketNumbers) {
 function showAlarmNotification(tickets, test) {
   const list = tickets.slice(0, 4).map(t => (typeof t === 'string' ? t : `${t.number} (${t.company})`));
   const more = tickets.length > 4 ? ` +${tickets.length - 4} more` : '';
-  chrome.notifications.create(ALARM_NOTIFICATION_ID, {
+  const basic = {
     type: 'basic',
     iconUrl: 'icons/light/icon128.png',
     title: test ? 'Test alarm' : `${tickets.length} matching ticket${tickets.length > 1 ? 's' : ''} - acknowledge`,
-    message: test ? 'Click to acknowledge and stop the alarm.' : list.join('\n') + more,
-    requireInteraction: true,
-    silent: true,
-    buttons: [{ title: 'Acknowledge' }]
-  });
+    message: test ? 'Click to acknowledge and stop the alarm.' : list.join('\n') + more
+  };
+  // A notification problem must never stop the audible alarm. Firefox throws on the Chromium-only options
+  // (buttons, requireInteraction, silent), so retry with the basic fields it supports.
+  try {
+    chrome.notifications.create(ALARM_NOTIFICATION_ID, {
+      ...basic,
+      requireInteraction: true,
+      silent: true,
+      buttons: [{ title: 'Acknowledge' }]
+    });
+  } catch (_) {
+    try {
+      chrome.notifications.create(ALARM_NOTIFICATION_ID, basic);
+    } catch (err) {
+      console.warn('[SN Alarm] could not show notification:', err && err.message);
+    }
+  }
 }
 
 async function startAlarm(tickets, test) {

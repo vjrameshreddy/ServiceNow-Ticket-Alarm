@@ -10,6 +10,33 @@ This project uses **Semantic Versioning**:
 
 Both source browser manifest versions and the `package.json` version must always match.
 
+## 1.10.1 — 2026-12-30
+
+PATCH release: fixes no alarm sound on Firefox.
+
+### Features added or modified
+
+- **Firefox alarm sound fixed** — `chrome.notifications.create` throws in Firefox when given Chromium-only options (`Property "buttons" is unsupported by Firefox`; `requireInteraction` and `silent` are also Chromium-only). The call ran just before `startSound()`, so on Firefox the alarm state and popup banner appeared (Test alarm, and real alarms) but the siren never started. `showAlarmNotification` now tries the full Chromium options, falls back to a basic notification (type, icon, title, message) if the browser rejects them, and only logs a warning if even that fails. A notification problem can no longer stop the sound. Chrome and Edge behaviour is unchanged.
+- Found by loading the 1.10.0 Firefox package in Firefox 162 and clicking **Test alarm**: the background page never created its audio element, while a direct `play()` in the same page succeeded.
+- On Firefox the alarm notification is a standard one without an Acknowledge button; acknowledge from the popup or by clicking or dismissing the notification.
+
+### Security findings, vulnerabilities, and fixes
+
+| ID | Finding | Severity | Fix | Verification |
+| --- | --- | --- | --- | --- |
+| F-1 | A notification-API failure could prevent the audible alarm on Firefox, so a matching ticket could go unnoticed. | Medium (availability of the core alert) | Notification failures are caught and can no longer block the sound. | New contract test runs the real function against a mock that throws like Firefox; verified in Firefox 162. |
+
+No critical or high-severity vulnerabilities were found. No permission, host-access, or storage change was made.
+
+### Database updates and migrations
+
+- None. No storage key was added, removed, or changed, so no migration is needed.
+
+### Tests and verification
+
+- Verified with `npm run verify`, `npm run package`, and `npx addons-linter dist/firefox`. The publishing guide DOCX/PDF were regenerated for 1.10.1.
+
+
 ## 1.10.0 — 2026-12-30
 
 MINOR release: host access narrowed to ServiceNow instances, and no preset assignment group.
