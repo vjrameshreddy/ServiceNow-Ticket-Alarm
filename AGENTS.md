@@ -38,6 +38,7 @@ Bump the version in **both manifests and `package.json` together** (SemVer; `scr
 - Ticket data is persisted only as the bounded `alarmHistory` in `chrome.storage.local`; alarm/ack/status state is in `chrome.storage.session`.
 - Log with the `[SN Alarm]` prefix and `console.warn` for non-fatal failures. History/notification failures must never block the audible alarm. Errors thrown from `requestJson` are shown to users, so keep them actionable and free of ticket data.
 - Never put a real ServiceNow URL, ticket, or company in code, docs, or screenshots.
+- Ticket text comes from other ServiceNow users, so treat it as untrusted: render with `textContent` only, and pass every exported CSV cell through `csvCell` (it neutralises leading `= + - @ \t \r`). Company/group filter values must not contain `^` (`onlyStrings` drops them). Encode any value placed in a URL. Look up message actions with `Object.hasOwn`. All covered by the SEC-0x tests in `tests/project-check.mjs`.
 
 ## ServiceNow query conventions (`background.js buildUrl`)
 - `^OR` joins **only the single condition right before it** (`a^b=1^ORb=2` = a AND (b=1 OR b=2)); there are no parentheses. Build one OR-chain per field and AND the chains: `incident_state=1^ORincident_state=2^companyLIKEa^ORcompanyLIKEb^assignment_groupLIKEx`. Never repeat whole AND blocks joined by `^OR` (the first block's state stays ANDed with everything, so only the first incident state ever matched — fixed in 1.10.2). The `IN` operator is unreliable for integer/choice fields.

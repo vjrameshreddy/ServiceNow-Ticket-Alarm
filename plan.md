@@ -1,6 +1,6 @@
 # ServiceNow Ticket Alarm — Maintenance Plan
 
-**Current version:** 1.10.2
+**Current version:** 1.10.3
 **Versioning:** Semantic Versioning (SemVer)
 
 ## Purpose
@@ -31,7 +31,7 @@ Monitor a configured ServiceNow instance from Chrome and draw the operator's att
 
 ## Marketplace privacy-policy readiness
 
-- Canonical policy draft: `publishing/privacy-policy/index.html`. It is written against the current implementation (covers 1.10.2): user-approved access limited to `*.service-now.com`, requested incident fields, local config/history, notifications, browser permissions, session state, bounded history retention, no developer-side or third-party transmission (Firefox data-collection permission `none`), and user deletion controls.
+- Canonical policy draft: `publishing/privacy-policy/index.html`. It is written against the current implementation (covers 1.10.3): user-approved access limited to `*.service-now.com`, requested incident fields, local config/history, notifications, browser permissions, session state, bounded history retention, no developer-side or third-party transmission (Firefox data-collection permission `none`), and user deletion controls.
 - Short public page: `privacy.html` at the repository root, with an identical copy at `publishing/privacy-policy/privacy.html`. It covers Edge, Chrome and Firefox. Review all three files whenever data handling, permissions, supported browsers, or stored data change, and update the covered version and date.
 - The policy is intentionally marked **draft** and is not to be deployed or submitted until the designated support email is supplied and reviewed.
 - GitHub Pages is available at no cost on GitHub Free when the hosting repository is public. Use a separate public repository containing only the policy page so the extension source is not exposed. The current task environment has no GitHub CLI authentication, so public deployment and verification of a URL remain pending. If hosted there, disclose that GitHub may process visitor IP addresses for site security under its own privacy statement. Do not claim a live URL until it has been fetched and verified.
@@ -72,6 +72,7 @@ No database migrations have been performed or are required (confirmed again for 
 - 1.10.0: no key was added, removed, or retyped. (a) `groups`: a missing value now means all groups instead of the old built-in default group; an explicit saved list (including an empty one) is unchanged, so only installs that never edited the group list change behaviour. (b) `serviceNowBase`: a stored value whose host does not end in `.service-now.com` is now treated as invalid (unconfigured); the value is not deleted or rewritten.
 - 1.10.1 changed no stored data; `showAlarmNotification` only falls back to basic notification fields when the browser rejects Chromium-only options. No migration.
 - 1.10.2 changed no stored data; `incidentStates` is read exactly as before. Only the ServiceNow query built from it changed, so every saved state now matches. No migration.
+- 1.10.3 changed no stored data and added no keys. Read-time sanitising of `companies` and `groups` now also ignores any entry containing `^` (a ServiceNow query separator); such entries are not deleted or rewritten. No migration.
 
 
 
@@ -90,6 +91,8 @@ No database migrations have been performed or are required (confirmed again for 
 - State and refresh values are strictly validated before they are used in ServiceNow queries or schedules.
 - Alarm history is size-bounded, and history errors are isolated so they cannot prevent alarm playback.
 - No external webhooks, email delivery, analytics, or remote-code execution are implemented.
+- Exported CSV cells that start with a formula character are made literal text (`csvCell`, SEC-01); filter values may not contain `^` (`onlyStrings`, SEC-02); incident numbers are URL-encoded in the Open-in-ServiceNow link (SEC-03); runtime message actions are looked up as own keys only (SEC-04). All have regression tests.
+- Open security items (1.10.3 assessment): SEC-05 (the injected request runs in the page's JavaScript world), SEC-06 (`tabs` permission may be removable; needs testing in all three browsers), SEC-07 (ticket data is held unencrypted in the browser profile and shown in notifications by design), SEC-08 (no minimum interval between page-load-triggered polls), SEC-09 (no CI/SAST pipeline, no dependency lockfile). Details and severities are in `RELEASE_NOTES.md` 1.10.3.
 
 ## Known limitations and operating guidance
 

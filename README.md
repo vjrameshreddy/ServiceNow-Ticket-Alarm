@@ -2,15 +2,15 @@
 
 A cross-browser Manifest V3 extension that watches a signed-in ServiceNow tab and raises a persistent alarm for incidents matching company, assignment-group, and incident-state filters.
 
-**Current version:** 1.10.2. See [RELEASE_NOTES.md](RELEASE_NOTES.md) for version history, assessment findings, and fixes.
+**Current version:** 1.10.3. See [RELEASE_NOTES.md](RELEASE_NOTES.md) for version history, assessment findings, and fixes.
 
 ## Browser support and packages
 
 | Browser | Support | Package / build directory | Audio approach |
 | --- | --- | --- | --- |
-| Google Chrome | Supported | `release/ServiceNow-Ticket-Alarm-1.10.2-chrome-edge.zip` / `dist/chromium` | Manifest V3 offscreen document |
+| Google Chrome | Supported | `release/ServiceNow-Ticket-Alarm-1.10.3-chrome-edge.zip` / `dist/chromium` | Manifest V3 offscreen document |
 | Microsoft Edge | Supported | Use the same Chromium package / `dist/chromium` | Manifest V3 offscreen document |
-| Mozilla Firefox | Supported with the included compatibility build | `release/ServiceNow-Ticket-Alarm-1.10.2-firefox.xpi` / `dist/firefox` | Persistent background-page audio fallback |
+| Mozilla Firefox | Supported with the included compatibility build | `release/ServiceNow-Ticket-Alarm-1.10.3-firefox.xpi` / `dist/firefox` | Persistent background-page audio fallback |
 
 ### Install a development build
 
@@ -89,7 +89,7 @@ Use a **dedicated ServiceNow tab** for monitoring and set its refresh interval t
 
 ## Privacy policy and marketplace publishing
 
-Two privacy-policy pages are kept in step with the extension (currently covering 1.10.2):
+Two privacy-policy pages are kept in step with the extension (currently covering 1.10.3):
 
 - `publishing/privacy-policy/index.html` is the full policy. It documents access limited to the user-approved ServiceNow instance (`*.service-now.com` only), the incident fields requested, local and session storage, notifications, browser permissions, the Firefox "no data collected" declaration, retention, sharing, and user controls. It is a **draft** because the designated public support email is still pending; it must not be published or submitted to a marketplace until that contact is confirmed and the page is reviewed.
 - `privacy.html` (repository root) and its identical copy `publishing/privacy-policy/privacy.html` are the short public page for Edge, Chrome and Firefox listings. Keep the two copies identical.
@@ -118,7 +118,9 @@ It uses browser extension storage instead:
 - History retention is limited to 500 records and Descriptions are limited to 4,000 characters. A history-write error is logged but never stops the audible alert.
 - There are no third-party scripts, analytics, email/webhook integrations, or remote code loaders in this release.
 - Automatic page refresh can discard unsaved ServiceNow changes; use the dedicated monitoring tab approach above.
-- The latest assessment (1.8.3, with availability fixes in 1.8.4 and feature additions in 1.9.0) found no critical or high-severity issues; see the Security & Vulnerability Assessment — Summary in [RELEASE_NOTES.md](RELEASE_NOTES.md).
+- CSV exports neutralise spreadsheet formulas (a cell starting with `=`, `+`, `-`, `@`, tab or CR gets a leading apostrophe), because ticket text is written by other ServiceNow users. Open exports as text if you need the exact original values.
+- Company and assignment-group names cannot contain `^`, which separates conditions in a ServiceNow query; such values are rejected when added and ignored when read.
+- The latest full assessment (1.10.3) found no critical or high-severity issues; one Medium (CSV injection) and three Low/Informational findings were fixed, and the remaining potential risks are listed in the Security & Vulnerability Assessment — Summary in [RELEASE_NOTES.md](RELEASE_NOTES.md).
 
 ## Limits
 

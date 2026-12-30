@@ -8,8 +8,8 @@ The files in this folder are the canonical, privacy-safe marketplace submission 
 | --- | --- | --- |
 | `ServiceNow-Ticket-Alarm-Store-Submission-Package.docx` | Editable store-submission guide | Canonical document |
 | `ServiceNow-Ticket-Alarm-Store-Submission-Package.pdf` | Shareable/reviewable store-submission guide | Canonical PDF |
-| `privacy-policy/index.html` | Full privacy policy: data access, local storage, notifications, permissions, retention, and sharing (covers 1.10.2) | Draft only; public support email and hosted URL pending |
-| `privacy-policy/privacy.html` | Short public privacy policy for Edge, Chrome and Firefox listings; identical to `privacy.html` in the repository root (keep both identical; covers 1.10.2) | Current |
+| `privacy-policy/index.html` | Full privacy policy: data access, local storage, notifications, permissions, retention, and sharing (covers 1.10.3) | Draft only; public support email and hosted URL pending |
+| `privacy-policy/privacy.html` | Short public privacy policy for Edge, Chrome and Firefox listings; identical to `privacy.html` in the repository root (keep both identical; covers 1.10.3) | Current |
 | `assets/01-configure-instance.png` | Instance configuration screenshot | Marketplace screenshot |
 | `assets/02-monitoring-status.png` | Monitoring and refresh screenshot | Marketplace screenshot |
 | `assets/03-alert-history.png` | Alarm acknowledgement and history screenshot | Marketplace screenshot |

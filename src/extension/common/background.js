@@ -57,9 +57,10 @@ function serial(fn) {
   return run;
 }
 
-// A corrupt stored list must not make every poll throw, so non-string entries are dropped.
+// A corrupt stored list must not make every poll throw, so non-string entries are dropped. A value containing
+// "^" is dropped too: "^" separates conditions in a ServiceNow encoded query, so it would inject extra conditions.
 function onlyStrings(list) {
-  return list.filter(v => typeof v === 'string' && v.trim() !== '');
+  return list.filter(v => typeof v === 'string' && v.trim() !== '' && !v.includes('^'));
 }
 
 async function getCompanies() {
@@ -603,7 +604,8 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
       if (!state.ringing) await startAlarm(['TEST'], true);
     }
   };
-  const handler = handlers[request.action];
+  // Own keys only, so inherited names such as "constructor" or "toString" are never treated as actions.
+  const handler = Object.hasOwn(handlers, request.action) ? handlers[request.action] : null;
   if (!handler) return;
 
   serial(handler).then(() => sendResponse({ ok: true })).catch(() => sendResponse({ ok: false }));

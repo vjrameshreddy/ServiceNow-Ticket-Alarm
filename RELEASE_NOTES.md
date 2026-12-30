@@ -10,14 +10,56 @@ This project uses **Semantic Versioning**:
 
 Both source browser manifest versions and the `package.json` version must always match.
 
-## Unreleased — privacy policy refresh (documentation only)
+## 1.10.3 — 2026-12-30
 
-No extension code, manifest, permission, or storage change; the packages for 1.10.2 are unchanged.
+PATCH release: application security assessment with four confirmed low-impact weaknesses fixed, plus the privacy-policy refresh.
 
-- Updated all three privacy-policy pages (`publishing/privacy-policy/index.html`, `privacy.html`, and its identical copy `publishing/privacy-policy/privacy.html`) to describe the current behaviour, now covering version 1.10.2 and Microsoft Edge, Google Chrome, and Mozilla Firefox (the short page previously said Edge only; the full draft said 1.8.4).
-- New policy content: access limited to `*.service-now.com`; several incident states; no preset company or assignment group; local notifications that include incident numbers and company names; locally generated alarm sound; the browser permissions and why each is used; the Firefox "no data collected" declaration.
-- `index.html` remains a draft (support-email placeholder unchanged); the short `privacy.html` remains the non-draft public page.
-- The publishing guide text, README, `plan.md`, and `PUBLISHING_ASSETS.md` now reference all three pages, and a contract test keeps the two `privacy.html` copies identical and checks they name all three browsers and the `.service-now.com` limit.
+### Features added or modified
+
+- **CSV export neutralises spreadsheet formulas** (SEC-01) — `csvCell` in `popup.js` now prefixes string cells that begin with `=`, `+`, `-`, `@`, tab, or carriage return with an apostrophe, so ticket text written by other ServiceNow users cannot run as a formula when the export is opened in Excel or similar.
+- **Filter values cannot inject query conditions** (SEC-02) — company and group values containing `^` are dropped by `onlyStrings` (background and popup) and rejected with a message when added in the popup, so they cannot add conditions to the ServiceNow encoded query.
+- **Encoded incident number in the "Open in ServiceNow" link** (SEC-03) — wrapped in `encodeURIComponent`.
+- **Own-key handler lookup** (SEC-04) — the message router uses `Object.hasOwn(handlers, request.action)`.
+- **Privacy policy refresh (documentation only)** — all three privacy-policy pages (`publishing/privacy-policy/index.html`, `privacy.html`, and its identical copy `publishing/privacy-policy/privacy.html`) now describe the current behaviour and cover version 1.10.3 and Microsoft Edge, Google Chrome, and Mozilla Firefox: access limited to `*.service-now.com`, several incident states, no preset company or group, local notifications, locally generated alarm sound, browser permissions, and the Firefox "no data collected" declaration. `index.html` remains a draft with the support-email placeholder; the short `privacy.html` remains the non-draft public page. A contract test keeps the two `privacy.html` copies identical.
+- No permission, host-access, or storage-key change.
+
+### Security findings, vulnerabilities, and fixes
+
+Assessment method: manual source review of all runtime files (`background.js`, `popup.js`, `audio.js`, `offscreen.js`), both manifests, the build and packaging scripts, repository hygiene (secret search of the tree and git history), and package contents. No live ServiceNow instance, dynamic scanner, or dependency vulnerability database was used.
+
+| ID | Finding | Class | Severity | CWE | Status |
+| --- | --- | --- | --- | --- | --- |
+| SEC-01 | CSV export did not neutralise cells starting with `=`, `+`, `-`, `@`; ticket text is user-controlled. | Confirmed | Medium | CWE-1236 | Fixed; regression test fails on old code. |
+| SEC-02 | Company/group value containing `^` could add conditions to the encoded query. | Confirmed | Low | CWE-943 / CWE-74 | Fixed; regression test. |
+| SEC-03 | Incident number not URL-encoded in the "Open in ServiceNow" link. | Confirmed | Low | CWE-116 | Fixed; regression test. |
+| SEC-04 | Message handler lookup accepted inherited property names. | Confirmed (hardening; already behind the `sender.id` check) | Informational | CWE-1321 | Fixed; regression test. |
+| SEC-05 | `pageFetch` runs in the page's MAIN world (needed for `g_ck`); a compromised ServiceNow page could spoof or suppress results. | Potential, by design | Low | — | Open; accepted design risk. |
+| SEC-06 | `tabs` permission may be removable now that optional host access covers the instance. | Potential, unverified | Low | — | Open; needs testing in all three browsers. |
+| SEC-07 | Ticket data is unencrypted in the browser profile and appears in OS notifications and exports. | Potential, by design | Informational | CWE-312 | Open; disclosed in the privacy policy, clearable by the user. |
+| SEC-08 | `tabs.onUpdated` triggers a poll on every completed ServiceNow page load, with no minimum interval. | Potential | Low | CWE-770 | Open. |
+| SEC-09 | No CI/SAST pipeline, no lockfile; Python build tools not scanned. | Process | Informational | — | Open. |
+| SEC-10 | History `title`, `company`, and `group` are unbounded per record (500-record cap applies). | Potential | Informational | CWE-770 | Open. |
+
+No critical or high-severity vulnerabilities were found. Reviewed and found sound: no `innerHTML`/`eval` (all rendering uses `textContent`); `onMessage` checks `sender.id`; no `externally_connectable` or content scripts; storage restricted to trusted contexts; user URL restricted to an https `*.service-now.com` origin and matched by exact origin; no host permissions beyond the optional one; no secrets or real instance hostnames in the tree or git history; packages contain only runtime files.
+
+### Database updates and migrations
+
+- None. No storage key was added, removed, or changed. `onlyStrings` now ignores saved company/group entries containing `^` at read time; stored values are not rewritten, so no migration is needed and downgrading is safe.
+
+### Tests and verification
+
+- New "Version 1.10.3 security regressions" block in `tests/project-check.mjs` runs the real `csvCell` and `onlyStrings` (popup and background) in a vm sandbox and checks the link encoding, popup `^` messages, and `Object.hasOwn` lookup. Run against the previous source it failed at the SEC-01 check; it passes on the fixed source.
+- Verified with `npm run verify`, `npm run package`, and `npx addons-linter dist/firefox` (results in the final report). The publishing guide DOCX/PDF and store assets were regenerated for 1.10.3.
+
+### Security & Vulnerability Assessment — Summary
+
+- **Scope:** all runtime source, manifests, build/package scripts, repository secrets hygiene, and dependency manifests. OWASP areas considered: injection (query and CSV), XSS (none found), broken access control for messaging (sender check present), sensitive data exposure, security misconfiguration, and vulnerable components.
+- **Findings:** 4 confirmed and fixed (1 Medium, 2 Low, 1 Informational); 6 open potential/process items (SEC-05 to SEC-10).
+- **Dependencies:** no runtime dependencies; no `package.json` dependencies, so `npm audit` is not applicable. Build-time Python tools (pillow, python-docx, lxml) were **not** scanned against a vulnerability database.
+- **Authentication/authorisation:** the extension reuses the user's existing ServiceNow session; it stores no credentials. Access to the instance is limited to one user-approved `*.service-now.com` origin.
+- **Database:** none; browser storage only (see above).
+- **Residual risks:** SEC-05 to SEC-10 above; static and manual review only, no live-instance or dynamic testing.
+- **Recommended follow-up:** add CI with SAST and secret scanning, add a lockfile if dependencies are introduced, run `pip-audit` on the build tools, test removal of the `tabs` permission, and add a minimum interval for page-load-triggered polls.
 
 
 ## 1.10.2 — 2026-12-30

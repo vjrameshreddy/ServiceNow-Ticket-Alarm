@@ -20,8 +20,10 @@ function switchTab(name) {
 }
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
+// "^" separates conditions in a ServiceNow encoded query, so a filter value containing it would inject extra
+// conditions into the query. Such values are rejected on entry and ignored when read.
 function onlyStrings(list) {
-  return list.filter(v => typeof v === 'string' && v.trim() !== '');
+  return list.filter(v => typeof v === 'string' && v.trim() !== '' && !v.includes('^'));
 }
 
 async function getCompanies() {
@@ -203,7 +205,7 @@ function renderHistory(entries) {
     extBtn.addEventListener('click', async () => {
       const base = await getServiceNowBase();
       if (base && entry.number) {
-        chrome.tabs.create({ url: `${base}/nav_to.do?uri=incident.do?sysparm_query=number=${entry.number}` });
+        chrome.tabs.create({ url: `${base}/nav_to.do?uri=incident.do?sysparm_query=number=${encodeURIComponent(entry.number)}` });
       }
     });
     numWrap.append(extBtn);
@@ -389,6 +391,7 @@ async function render() {
 async function addCompany() {
   const value = $('companyInput').value.trim().slice(0, 100);
   if (!value) return;
+  if (value.includes('^')) { $('infoBarText').textContent = 'The ^ character is not allowed in a company name.'; return; }
   const companies = await getCompanies();
   if (!companies.some(c => c.toLowerCase() === value.toLowerCase())) {
     await chrome.storage.local.set({ companies: [...companies, value] });
@@ -399,6 +402,7 @@ async function addCompany() {
 async function addGroup() {
   const value = $('groupInput').value.trim().slice(0, 100);
   if (!value) return;
+  if (value.includes('^')) { $('infoBarText').textContent = 'The ^ character is not allowed in an assignment group name.'; return; }
   const groups = await getGroups();
   if (!groups.some(g => g.toLowerCase() === value.toLowerCase())) {
     await chrome.storage.local.set({ groups: [...groups, value] });
@@ -505,6 +509,9 @@ function csvCell(v) {
   if (v === null || v === undefined) { s = ''; }
   else if (typeof v === 'object') { s = JSON.stringify(v); }
   else { s = String(v); }
+  // Ticket text is written by other ServiceNow users. A cell starting with = + - @ (or tab/CR) would run as a
+  // formula when the CSV is opened in a spreadsheet (CSV injection, CWE-1236), so it is made literal text.
+  if (typeof v === 'string' && /^[=+\-@\t\r]/.test(s)) s = "'" + s;
   return '"' + s.replace(/"/g, '""') + '"';
 }
 
