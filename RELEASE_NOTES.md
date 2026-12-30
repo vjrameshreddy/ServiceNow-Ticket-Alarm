@@ -10,6 +10,33 @@ This project uses **Semantic Versioning**:
 
 Both source browser manifest versions and the `package.json` version must always match.
 
+## 1.10.2 — 2026-12-30
+
+PATCH release: fixes monitoring of more than one incident state (only the first state in the list ever alarmed).
+
+### Features added or modified
+
+- **All configured incident states now alarm** — with several states saved (for example New `1` and In Progress `2`), only tickets in the first state were ever returned, in Chrome, Edge, and Firefox alike. The query repeated a complete `state^company^group` block per state and joined the blocks with `^OR`. In ServiceNow encoded queries `^OR` joins only the single condition immediately before it, so the first block's state stayed ANDed with everything and later states could never match. `buildUrl` now builds one OR-chain per field and ANDs them: `incident_state=1^ORincident_state=2^companyLIKEa^ORcompanyLIKEb^assignment_groupLIKEx^ORassignment_groupLIKEy`. Company and group filters are still applied server-side, ordering and the 200-result cap are unchanged, and a single state behaves exactly as before.
+- The new contract test builds the real query and evaluates it with ServiceNow's `^` / `^OR` semantics for several states, companies, and groups; it fails on the previous implementation ("Incident state 2 must match when several states are configured").
+- No change to settings, storage, permissions, or the UI. Existing saved states start working after the extension updates and re-polls.
+
+### Security findings, vulnerabilities, and fixes
+
+| ID | Finding | Severity | Fix | Verification |
+| --- | --- | --- | --- | --- |
+| F-1 | Incidents in every incident state except the first configured one were silently never alarmed, so tickets could go unnoticed. | Medium (missed alerts) | Corrected the encoded-query construction. | Behavioural contract test of the real query; fails on the old code and passes on the fix. |
+
+No critical or high-severity vulnerabilities were found. No permission, host-access, or storage change was made.
+
+### Database updates and migrations
+
+- None. No storage key was added, removed, or changed, so no migration is needed.
+
+### Tests and verification
+
+- Verified with `npm run verify`, `npm run package`, and `npx addons-linter dist/firefox`. The query logic was verified against ServiceNow's documented encoded-query semantics; confirm on a live instance with two states configured. The publishing guide DOCX/PDF were regenerated for 1.10.2.
+
+
 ## 1.10.1 — 2026-12-30
 
 PATCH release: fixes no alarm sound on Firefox.

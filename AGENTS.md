@@ -40,9 +40,10 @@ Bump the version in **both manifests and `package.json` together** (SemVer; `scr
 - Never put a real ServiceNow URL, ticket, or company in code, docs, or screenshots.
 
 ## ServiceNow query conventions (`background.js buildUrl`)
-- Multi-state uses `^OR`-joined equality blocks: `incident_state=1^ORincident_state=3^ORincident_state=6`. The `IN` operator is unreliable for integer/choice fields.
+- `^OR` joins **only the single condition right before it** (`a^b=1^ORb=2` = a AND (b=1 OR b=2)); there are no parentheses. Build one OR-chain per field and AND the chains: `incident_state=1^ORincident_state=2^companyLIKEa^ORcompanyLIKEb^assignment_groupLIKEx`. Never repeat whole AND blocks joined by `^OR` (the first block's state stays ANDed with everything, so only the first incident state ever matched — fixed in 1.10.2). The `IN` operator is unreliable for integer/choice fields.
 - `sysparm_query` operators (`^`, `^OR`, `=`, `LIKE`) must be **literal** in the URL — do not `encodeURIComponent` the whole query string; only encode individual values.
-- Company and group conditions are pushed server-side as `^companyLIKE<val>^assignment_groupLIKE<val>` within each state block to prevent the 200-item `sysparm_limit` from being consumed globally before client-side filtering.
+- Company and group conditions are pushed server-side (not only filtered client-side) so the 200-item `sysparm_limit` is not consumed globally before client-side filtering.
+- `tests/project-check.mjs` evaluates the real `buildUrl` output with these semantics; keep `buildUrl` a top-level `function buildUrl(` using only `MAX_NEW_TICKETS` and built-ins.
 
 ## Popup CSS gotchas (`popup.html`)
 - The `* { margin:0; padding:0 }` reset has higher cascade precedence than bare class selectors for inherited properties. Use child-selector specificity (e.g. `.h-card .h-expand-btn`) for button padding, not `.h-expand-btn` alone.

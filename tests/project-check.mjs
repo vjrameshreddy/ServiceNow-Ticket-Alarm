@@ -60,8 +60,7 @@ assert.match(popup, /Click Edit URL/, 'A missing URL must require explicit user 
 assert.match(background, /serviceNowBase\}\/\*/, 'Ticket requests must target the configured ServiceNow origin.');
 assert.match(popup, /chrome\.permissions\.request/, 'A new ServiceNow origin must be approved through a browser permission prompt.');
 assert.match(popupHtml, /id="serviceNowUrlInput"/, 'The popup must expose the configurable ServiceNow URL field.');
-assert.match(background, /incident_state=\$\{encodeURIComponent\(s\)\}/, 'Incident-state queries must encode each state value safely.');
-assert.match(background, /for \(const s of incidentStates\)/, 'Multiple incident states must each be encoded into the query.');
+assert.match(background, /function buildUrl\(/, 'The incident query builder must remain a top-level function (tested behaviourally below).');
 assert.match(popupHtml, /id="refreshCountdown"/, 'The refresh countdown must be available in the popup.');
 assert.match(popup, /chrome\.alarms\.get\(REFRESH_ALARM\)/, 'Countdown must use Chrome alarm scheduling rather than a background timer.');
 assert.match(popup, /descriptionTruncated/, 'The popup must disclose a truncated stored description.');
@@ -192,6 +191,50 @@ assert.deepEqual(Array.from(onlyStrings(['Acme', 7, null, '  ', { a: 1 }, 'Beta'
   vm.runInContext(extractFunction(background, 'withTimeout'), tctx);
   await assert.rejects(tctx.withTimeout(new Promise(() => {}), 20, 'timed out'), /timed out/, 'A step that never settles must be rejected so the serial queue cannot stall.');
   assert.equal(await tctx.withTimeout(Promise.resolve('ok'), 1000, 'timed out'), 'ok');
+}
+// Version 1.10.2: every configured incident state must match, not just the first. ServiceNow's "^OR" joins only
+// the single condition right before it, so evaluate the real query with those semantics.
+{
+  const qctx = { MAX_NEW_TICKETS: 200 };
+  vm.createContext(qctx);
+  vm.runInContext(extractFunction(background, 'buildUrl'), qctx);
+  const matches = (url, record) => {
+    const raw = url.split('sysparm_query=')[1].split('&')[0].replace(/\^ORDERBY(DESC)?[a-z_]+$/, '');
+    const groups = [];
+    for (const token of raw.split('^')) {
+      if (token.startsWith('OR')) groups[groups.length - 1].push(token.slice(2));
+      else groups.push([token]);
+    }
+    const test = (condition) => {
+      const [, field, operator, value] = condition.match(/^([a-z_]+)(=|LIKE)(.*)$/);
+      const wanted = decodeURIComponent(value).toLowerCase();
+      const actual = String(record[field] ?? '').toLowerCase();
+      return operator === '=' ? actual === wanted : actual.includes(wanted);
+    };
+    return groups.every((group) => group.some(test));   // AND of OR-chains
+  };
+  const base = 'https://example.service-now.com';
+  const inc = (state, company = 'Acme Corp', group = 'Network Ops') => ({ incident_state: state, company, assignment_group: group });
+
+  let url = qctx.buildUrl(base, ['1', '2', '3'], ['Acme'], ['Network']);
+  for (const state of ['1', '2', '3']) assert(matches(url, inc(state)), `Incident state ${state} must match when several states are configured.`);
+  assert(!matches(url, inc('6')), 'A state that is not configured must not match.');
+  assert(!matches(url, inc('2', 'Other Corp')), 'Company filter must still apply to every state.');
+  assert(!matches(url, inc('2', 'Acme Corp', 'Help Desk')), 'Group filter must still apply to every state.');
+
+  url = qctx.buildUrl(base, ['1', '2'], ['Acme', 'Beta'], ['Network', 'Security']);
+  for (const state of ['1', '2']) for (const company of ['Acme Corp', 'Beta Ltd']) for (const group of ['Network Ops', 'Security Desk']) {
+    assert(matches(url, inc(state, company, group)), `Combination ${state}/${company}/${group} must match.`);
+  }
+  assert(!matches(url, inc('2', 'Gamma Inc')), 'An unlisted company must not match.');
+
+  url = qctx.buildUrl(base, ['1', '2'], ['Acme'], []);
+  assert(matches(url, inc('2', 'Acme Corp', 'Anything')), 'With no groups configured every group must match.');
+  assert(!/assignment_group/.test(url.split('&')[0]), 'No group condition may be sent when no group is configured.');
+  assert(matches(qctx.buildUrl(base, ['2'], ['Acme'], ['Network']), inc('2')), 'A single state must still match.');
+  assert(url.includes('^ORDERBYDESCopened_at') && url.includes('sysparm_limit=200'), 'Ordering and the result cap must be preserved.');
+  assert(!/%5E|%3D/.test(url), 'Query operators must stay literal in the URL.');
+  assert(qctx.buildUrl(base, ['1'], ['A&B^C'], []).includes('companyLIKEA%26B%5EC'), 'Values must be individually encoded.');
 }
 // Version 1.10.1: Firefox rejects Chromium-only notification options; that must never stop the audible alarm.
 {

@@ -139,23 +139,18 @@ async function restrictStorageAccess() {
 // ── fetching ─────────────────────────────────────────────────────────────────
 
 function buildUrl(serviceNowBase, incidentStates, companies, groups) {
-  // ServiceNow encoded query has no parentheses. We expand the cartesian product of
-  // (state) x (company) x (group) into ^OR-joined blocks, each being a fully ANDed condition.
-  // e.g. state=1^companyLIKEfoo^groupLIKEbar^ORstate=1^companyLIKEbaz^groupLIKEbar^ORstate=3...
-  const companyList = companies.length > 0 ? companies : [''];
-  const groupList   = groups.length > 0    ? groups    : [''];
-  const blocks = [];
-  for (const s of incidentStates) {
-    for (const c of companyList) {
-      for (const g of groupList) {
-        let block = `incident_state=${encodeURIComponent(s)}`;
-        if (c) block += `^companyLIKE${encodeURIComponent(c)}`;
-        if (g) block += `^assignment_groupLIKE${encodeURIComponent(g)}`;
-        blocks.push(block);
-      }
-    }
-  }
-  const query = blocks.join('^OR') + '^ORDERBYDESCopened_at';
+  // ServiceNow encoded queries have no parentheses, and "^OR" joins only the single condition right before
+  // it. So build one OR-chain per field and AND the chains together:
+  //   (state=1 OR state=2) AND (company LIKE a OR b) AND (group LIKE x OR y)
+  //   -> incident_state=1^ORincident_state=2^companyLIKEa^ORcompanyLIKEb^assignment_groupLIKEx^ORassignment_groupLIKEy
+  // Do not repeat whole AND blocks joined by "^OR": the first block's state would stay ANDed with everything,
+  // so only the first incident state would ever match. All filters stay server-side so the sysparm_limit is
+  // not used up by tickets that client-side filtering would discard.
+  const anyOf = (field, operator, values) => values.map(v => `${field}${operator}${encodeURIComponent(v)}`).join('^OR');
+  const conditions = [anyOf('incident_state', '=', incidentStates)];
+  if (companies.length > 0) conditions.push(anyOf('company', 'LIKE', companies));
+  if (groups.length > 0) conditions.push(anyOf('assignment_group', 'LIKE', groups));
+  const query = conditions.join('^') + '^ORDERBYDESCopened_at';
   const fields = 'number,short_description,description,priority,company,u_custom_name,assignment_group';
   return `${serviceNowBase}/api/now/table/incident?sysparm_query=${query}` +
     `&sysparm_limit=${MAX_NEW_TICKETS}&sysparm_display_value=true&sysparm_fields=${fields}`;
