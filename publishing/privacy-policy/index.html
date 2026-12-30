@@ -20,19 +20,19 @@
 <body>
 <main>
   <h1>Privacy Policy for ServiceNow Ticket Alarm</h1>
-  <p class="meta"><strong>Effective date:</strong> November 27, 2026<br><strong>Extension version covered:</strong> 1.8.4</p>
+  <p class="meta"><strong>Effective date:</strong> December 30, 2026<br><strong>Extension version covered:</strong> 1.10.2</p>
   <p class="draft"><strong>Draft - not ready for public publication.</strong> The designated public support email has not yet been provided. Replace the contact placeholder and review this policy before enabling public hosting or submitting the extension to a marketplace.</p>
 
   <h2>Who this policy covers</h2>
-  <p>This policy describes the ServiceNow Ticket Alarm browser extension (the "Extension"), maintained by an individual developer. It applies to the Extension's handling of information on supported Chromium browsers and Mozilla Firefox. The ServiceNow instance is selected and authorized by the user; no instance address is built into the Extension.</p>
+  <p>This policy describes the ServiceNow Ticket Alarm browser extension (the "Extension"), maintained by an individual developer. It applies to the Extension's handling of information in Microsoft Edge, Google Chrome, and Mozilla Firefox. The ServiceNow instance is selected and authorized by the user; no instance address is built into the Extension. The Extension can only be given access to ServiceNow cloud instances (hosts ending in <code>.service-now.com</code>); it cannot request access to any other website.</p>
 
   <h2>Information the Extension accesses</h2>
-  <p>When configured, the Extension accesses the HTTPS ServiceNow origin that the user enters and explicitly approves in the browser permission prompt. It uses the user's existing signed-in ServiceNow browser session to request incident records. The request is limited to the configured incident state and up to 200 records per check. The fields requested are the incident number, short description, Description, priority, company (with a configured-instance custom-name fallback), and assignment group.</p>
-  <p>The Extension uses these values to compare incidents against the user's company and assignment-group filters, display alarm details, and maintain a local alert history. Ticket Descriptions may contain personal, confidential, or otherwise sensitive information entered into ServiceNow. Users should only monitor instances and records they are authorized to access.</p>
+  <p>When configured, the Extension accesses the single HTTPS <code>.service-now.com</code> origin that the user enters and explicitly approves in the browser permission prompt. It uses the user's existing signed-in ServiceNow browser session to request incident records. The request is limited to the incident states, companies, and assignment groups the user configured and up to 200 records per check. The fields requested are the incident number, short description, Description, priority, company (with a configured-instance custom-name fallback), and assignment group.</p>
+  <p>The Extension uses these values to compare incidents against the user's company and assignment-group filters, display alarm details, show a local browser notification (which includes incident numbers and company names), and maintain a local alert history. The alarm sound is generated on the device; no audio is downloaded. No company or assignment group is preset; with no assignment group configured, all groups are monitored. Ticket Descriptions may contain personal, confidential, or otherwise sensitive information entered into ServiceNow. Users should only monitor instances and records they are authorized to access.</p>
 
   <h2>Information stored on the device</h2>
   <ul>
-    <li><strong>Persistent local extension storage:</strong> the configured ServiceNow origin, company filters, assignment-group filters, incident-state value, page-refresh interval, and triggered-ticket history.</li>
+    <li><strong>Persistent local extension storage:</strong> the configured ServiceNow origin, company filters, assignment-group filters, incident-state values, page-refresh interval and on/off setting, and triggered-ticket history.</li>
     <li><strong>Triggered-ticket history:</strong> up to 500 newest alarm records, including incident number, short description, Description (up to 4,000 characters per record), priority, company, assignment group, state value, and alert time. Older entries are discarded when the limit is exceeded. The Extension indicates when a Description was truncated.</li>
     <li><strong>Temporary session storage:</strong> active alarm state, acknowledged incident numbers, and monitoring status. This session state is cleared when the browser session ends.</li>
     <li><strong>Temporary processing:</strong> incident results are held in memory while each check is matched. The Extension does not save the full fetched result set as a separate archive.</li>
@@ -40,15 +40,25 @@
   <p>Local extension storage is managed by the browser profile. The Extension does not add its own encryption layer. Anyone with access to the user's browser profile or device may be able to access profile data. Users can clear the alert history using the Extension's Clear history control, remove the Extension, or manage browser-profile data through the browser.</p>
 
   <h2>How information is shared</h2>
-  <p>The Extension sends incident-query requests only to the HTTPS ServiceNow origin configured by the user, using that user's existing browser session. Ticket information and settings are not sent to the Extension developer, an analytics or advertising service, a webhook, or an email service by the Extension. The Extension contains no advertising, analytics, remote-code loader, or email integration.</p>
+  <p>The Extension sends incident-query requests only to the HTTPS ServiceNow origin configured by the user, using that user's existing browser session. Ticket information and settings are not sent to the Extension developer, an analytics or advertising service, a webhook, or an email service by the Extension. The Extension contains no advertising, analytics, remote-code loader, or email integration. For Mozilla Firefox, the Extension declares in its manifest that it collects and transmits no data to the developer or any third party (data-collection permission "none").</p>
   <p>The ServiceNow organization, browser vendor, device-management software, and any services configured by the user may process information under their own terms and policies. The Extension cannot control those independent practices.</p>
   <p>If this policy page is hosted on GitHub Pages, GitHub logs and stores visitor IP addresses for security purposes under its own <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">privacy statement</a>. This is website-hosting data and is separate from ServiceNow ticket information; the Extension does not send ticket data to the policy host.</p>
 
   <h2>Retention and user choices</h2>
   <p>Configuration persists in the local browser profile until the user changes it or removes the Extension or its browser data. Alert history remains until the user clears it or it is displaced by newer entries after the 500-record limit. Temporary alarm and acknowledgement state is session-scoped. The user can change filters, disable automatic page refresh by setting it to zero, and clear alert history in the Extension popup.</p>
 
+  <h2>Browser permissions</h2>
+  <ul>
+    <li><strong>Optional host access to <code>https://*.service-now.com/*</code>:</strong> requested only for the one instance the user enters, after the user approves the browser prompt. This lets the Extension query that instance's incidents through the user's signed-in tab.</li>
+    <li><strong>tabs and scripting:</strong> find the open, signed-in ServiceNow tab, run the incident request inside it, and (if the user enables it) reload it on the chosen interval.</li>
+    <li><strong>storage:</strong> keep the settings and history described above on the device.</li>
+    <li><strong>alarms:</strong> run the periodic check and the optional page refresh.</li>
+    <li><strong>notifications:</strong> show the alarm and a "not monitoring" warning.</li>
+    <li><strong>offscreen (Chrome and Edge only):</strong> play the looping alarm sound. Firefox plays it from its background page.</li>
+  </ul>
+
   <h2>Security</h2>
-  <p>The Extension requests permission for a selected HTTPS origin only after the user configures it and approves the browser prompt. It validates the origin and uses the existing ServiceNow login; it does not request or store a ServiceNow password. Extension storage is restricted to trusted extension contexts. No method of local storage or internet transmission can be guaranteed completely secure, so users should follow their organization's ServiceNow and device-security policies.</p>
+  <p>The Extension requests permission for a selected HTTPS ServiceNow origin only after the user configures it and approves the browser prompt. It validates the origin and uses the existing ServiceNow login; it does not request or store a ServiceNow password. Extension storage is restricted to trusted extension contexts. No method of local storage or internet transmission can be guaranteed completely secure, so users should follow their organization's ServiceNow and device-security policies.</p>
 
   <h2>Children</h2>
   <p>The Extension is a work utility and is not designed or directed to children.</p>

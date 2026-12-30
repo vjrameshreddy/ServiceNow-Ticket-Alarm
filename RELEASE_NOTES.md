@@ -10,6 +10,16 @@ This project uses **Semantic Versioning**:
 
 Both source browser manifest versions and the `package.json` version must always match.
 
+## Unreleased — privacy policy refresh (documentation only)
+
+No extension code, manifest, permission, or storage change; the packages for 1.10.2 are unchanged.
+
+- Updated all three privacy-policy pages (`publishing/privacy-policy/index.html`, `privacy.html`, and its identical copy `publishing/privacy-policy/privacy.html`) to describe the current behaviour, now covering version 1.10.2 and Microsoft Edge, Google Chrome, and Mozilla Firefox (the short page previously said Edge only; the full draft said 1.8.4).
+- New policy content: access limited to `*.service-now.com`; several incident states; no preset company or assignment group; local notifications that include incident numbers and company names; locally generated alarm sound; the browser permissions and why each is used; the Firefox "no data collected" declaration.
+- `index.html` remains a draft (support-email placeholder unchanged); the short `privacy.html` remains the non-draft public page.
+- The publishing guide text, README, `plan.md`, and `PUBLISHING_ASSETS.md` now reference all three pages, and a contract test keeps the two `privacy.html` copies identical and checks they name all three browsers and the `.service-now.com` limit.
+
+
 ## 1.10.2 — 2026-12-30
 
 PATCH release: fixes monitoring of more than one incident state (only the first state in the list ever alarmed).

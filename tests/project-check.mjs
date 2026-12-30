@@ -73,6 +73,17 @@ assert.match(privacyPolicy, /4,000 characters/, 'The privacy policy must disclos
 assert.match(privacyPolicy, /not sent to the Extension developer/, 'The privacy policy must accurately disclose sharing.');
 assert.match(privacyPolicy, /PUBLIC SUPPORT EMAIL - TO BE CONFIRMED/, 'The unresolved support contact must remain explicit until confirmed.');
 assert.match(privacyPolicy, /logs and stores visitor IP addresses/, 'The policy must disclose hosting-provider visitor data if GitHub Pages is used.');
+{
+  const publicPolicy = read('privacy.html');
+  assert.equal(read('publishing/privacy-policy/privacy.html'), publicPolicy, 'The two public privacy.html copies must stay identical.');
+  for (const [name, page] of [['index.html', privacyPolicy], ['privacy.html', publicPolicy]]) {
+    assert.match(page, /\.service-now\.com/, `${name} must state that access is limited to ServiceNow cloud instances.`);
+    assert.match(page, /Edge/, `${name} must cover Microsoft Edge.`);
+    assert.match(page, /Chrome/, `${name} must cover Google Chrome.`);
+    assert.match(page, /Firefox/, `${name} must cover Mozilla Firefox.`);
+  }
+  assert.doesNotMatch(publicPolicy, /name="policy-status" content="draft"/, 'The short public page is the published version and must not be marked draft.');
+}
 assert.match(readme, /## Publishing assets/, 'README must document publishing assets.');
 assert.match(read('publishing/PUBLISHING_ASSETS.md'), /Mandatory update rule/, 'Marketplace assets must have a mandatory update policy.');
 

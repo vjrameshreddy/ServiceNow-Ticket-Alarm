@@ -3,31 +3,35 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Privacy policy for the ServiceNow Ticket Alarm browser extension for Microsoft Edge.">
+  <meta name="description" content="Privacy policy for the ServiceNow Ticket Alarm browser extension for Microsoft Edge, Google Chrome, and Mozilla Firefox.">
   <title>Privacy Policy - ServiceNow Ticket Alarm</title>
   <style>
     :root { color-scheme: light; font: 16px/1.65 system-ui, -apple-system, "Segoe UI", sans-serif; color: #17212b; background: #f4f7fa; }
     body { margin: 0; }
     main { max-width: 850px; margin: 40px auto; padding: 36px; background: #fff; border: 1px solid #d6e0e8; border-radius: 12px; }
     h1 { margin-top: 0; line-height: 1.25; color: #0f3d5e; }
+    .meta { color: #53616d; }
     @media (max-width: 640px) { main { margin: 0; padding: 22px; border-radius: 0; } }
   </style>
 </head>
 <body>
 <main>
   <h1>Privacy Policy for ServiceNow Ticket Alarm</h1>
+  <p class="meta"><strong>Last updated:</strong> December 30, 2026 &middot; <strong>Covers extension version:</strong> 1.10.2</p>
 
-  <p>ServiceNow Ticket Alarm processes data from the ServiceNow instance configured by the user to monitor selected incidents and provide browser notifications and audible alarms.</p>
+  <p>ServiceNow Ticket Alarm processes data from the ServiceNow instance configured by the user to monitor selected incidents and provide browser notifications and audible alarms. It is available for Microsoft Edge, Google Chrome, and Mozilla Firefox, and this policy applies to all three.</p>
 
-  <p>The extension may access ServiceNow incident fields, including incident number, short description, description, priority, company or custom-name field, assignment group, and incident state. The extension uses the user’s existing ServiceNow browser session to make same-origin requests to the configured ServiceNow instance. It does not collect, display, save, or transmit the user’s ServiceNow password.</p>
+  <p>The extension can only be given access to ServiceNow cloud instances (hosts ending in <code>.service-now.com</code>); it cannot request access to any other website. Access is requested for one instance only, after the user enters its address and approves the browser's permission prompt.</p>
 
-  <p>The extension stores the following information locally in Microsoft Edge browser extension storage: the configured ServiceNow base URL, company and assignment-group filters, incident-state settings, refresh settings, and alarm history. Alarm-history entries may include ServiceNow incident content, including descriptions. This information is stored locally on the user’s device and is not sent to the developer, analytics providers, advertisers, or other third parties.</p>
+  <p>The extension may access ServiceNow incident fields, including incident number, short description, description, priority, company or custom-name field, assignment group, and incident state. It requests only incidents that match the incident states, companies, and assignment groups the user configured; no company or assignment group is preset. The extension uses the user&rsquo;s existing ServiceNow browser session to make same-origin requests to the configured ServiceNow instance. It does not collect, display, save, or transmit the user&rsquo;s ServiceNow password.</p>
+
+  <p>The extension stores the following information locally in the browser&rsquo;s extension storage: the configured ServiceNow base URL, company and assignment-group filters, incident-state settings, refresh settings, and alarm history. Alarm-history entries may include ServiceNow incident content, including descriptions (history is limited to the 500 newest alarms, with descriptions limited to 4,000 characters). The extension also shows browser notifications that include incident numbers and company names, and generates its alarm sound on the device. This information stays on the user&rsquo;s device and is not sent to the developer, analytics providers, advertisers, or other third parties. In Mozilla Firefox, the extension declares that it collects and transmits no data.</p>
 
   <p>The extension does not sell user data, use analytics or advertising trackers, or use user data for profiling, creditworthiness, lending, or any purpose unrelated to monitoring ServiceNow incidents and presenting alerts to the user.</p>
 
-  <p>Users can remove locally stored configuration and alarm history through the extension controls or by removing the extension from Microsoft Edge. Uninstalling the extension removes its browser-managed extension storage, subject to Microsoft Edge’s normal browser behavior.</p>
+  <p>Users can remove locally stored configuration and alarm history through the extension controls or by removing the extension from their browser. Uninstalling the extension removes its browser-managed extension storage, subject to the browser&rsquo;s normal behavior.</p>
 
-  <p>This extension is not affiliated with ServiceNow, Inc. ServiceNow access and authentication remain subject to the user’s organization’s ServiceNow policies.</p>
+  <p>This extension is not affiliated with ServiceNow, Inc. ServiceNow access and authentication remain subject to the user&rsquo;s organization&rsquo;s ServiceNow policies.</p>
 </main>
 </body>
 </html>

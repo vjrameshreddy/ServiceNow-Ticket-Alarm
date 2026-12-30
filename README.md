@@ -89,7 +89,12 @@ Use a **dedicated ServiceNow tab** for monitoring and set its refresh interval t
 
 ## Privacy policy and marketplace publishing
 
-A privacy-policy page has been prepared at `publishing/privacy-policy/index.html`. It documents access to the user-approved ServiceNow HTTPS origin, the incident fields requested, local and session storage, retention, sharing, and user controls. The page is a **draft** because the designated public support email is still pending; it must not be published or submitted to a marketplace until that contact is confirmed and the page is reviewed.
+Two privacy-policy pages are kept in step with the extension (currently covering 1.10.2):
+
+- `publishing/privacy-policy/index.html` is the full policy. It documents access limited to the user-approved ServiceNow instance (`*.service-now.com` only), the incident fields requested, local and session storage, notifications, browser permissions, the Firefox "no data collected" declaration, retention, sharing, and user controls. It is a **draft** because the designated public support email is still pending; it must not be published or submitted to a marketplace until that contact is confirmed and the page is reviewed.
+- `privacy.html` (repository root) and its identical copy `publishing/privacy-policy/privacy.html` are the short public page for Edge, Chrome and Firefox listings. Keep the two copies identical.
+
+Update all three whenever data handling, permissions, supported browsers, or stored data change, and set the "version covered" and date.
 
 The repository is configured with a GitHub remote, but the current environment is not authenticated to GitHub, so the page has not been publicly hosted and no final privacy-policy URL is available yet. GitHub Pages on GitHub Free requires a public repository. To avoid exposing the extension source, the recommended free route is a separate public repository containing only this policy page. Once the support email is confirmed and GitHub publishing access is authorized, publish that page and verify the live URL before using it in the Edge or Firefox listings. If GitHub Pages is selected, GitHub may process visitor IP addresses for site security under its own privacy statement. Chrome Web Store remains out of scope.
 
